@@ -1049,6 +1049,22 @@ ON CONFLICT (agent_id,skill_name) DO UPDATE SET enabled=true`, agentID, name); e
 	return tx.Commit()
 }
 
+// SeedAgentSkills makes skills visible to the agent with key, insert-if-absent:
+// a row the operator turned off stays off, and a missing agent is a no-op. Used
+// for the preset agents' default skill bindings, which are reapplied on every
+// start so a skill added in a later release reaches an already-seeded agent.
+func (d *DB) SeedAgentSkills(agentKey string, names []string) error {
+	for _, name := range names {
+		if _, err := d.Exec(`
+INSERT INTO agent_skill_visibility(agent_id, skill_name, enabled)
+SELECT id, $2, true FROM agents WHERE key=$1
+ON CONFLICT (agent_id, skill_name) DO NOTHING`, agentKey, name); err != nil {
+			return fmt.Errorf("skill %s -> agent %s: %w", name, agentKey, err)
+		}
+	}
+	return nil
+}
+
 // ToggleSkillVisibility sets one (agent, skill_name) visibility on/off.
 //
 // Turning a skill off writes enabled=false instead of removing the row, including

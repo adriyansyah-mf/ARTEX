@@ -1,6 +1,10 @@
 package agent
 
 import (
+	"bufio"
+	"bytes"
+	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -26,6 +30,31 @@ func TestPresetAgentsAreWellFormed(t *testing.T) {
 		}
 		if !strings.Contains(p.Prompt, "Engagement rules") || !strings.Contains(p.Prompt, "knowledge_base_write") {
 			t.Errorf("%s: prompt lacks the shared engagement rules", p.Key)
+		}
+		skills := map[string]bool{}
+		for _, sk := range p.Skills {
+			if skills[sk] {
+				t.Errorf("%s: skill %s listed twice", p.Key, sk)
+			}
+			skills[sk] = true
+			// A binding to a skill that does not ship is a silent no-op, and the
+			// visibility rows match on the directory name.
+			b, err := os.ReadFile(filepath.Join("..", "skills", sk, "SKILL.md"))
+			if err != nil {
+				t.Errorf("%s: skill %s does not ship: %v", p.Key, sk, err)
+				continue
+			}
+			named := false
+			sc := bufio.NewScanner(bytes.NewReader(b))
+			for sc.Scan() {
+				if strings.TrimSpace(sc.Text()) == "name: "+sk {
+					named = true
+					break
+				}
+			}
+			if !named {
+				t.Errorf("%s: skills/%s/SKILL.md frontmatter name does not match its directory", p.Key, sk)
+			}
 		}
 		tools := map[string]bool{}
 		for _, name := range p.Tools {

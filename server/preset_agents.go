@@ -16,39 +16,53 @@ func (s *Server) seedPresetAgents() {
 		return
 	}
 	for _, p := range agent.PresetAgents {
-		flag := "preset_agent_" + p.Key + "_v1"
-		if v, _, _ := pg.GetSetting(flag); v == "true" {
-			continue
-		}
-		if existing, err := pg.GetAgentByKey(p.Key); err != nil {
-			log.Printf("[agents] preset %s: %v", p.Key, err)
-			continue // retry next start
-		} else if existing != nil {
-			_ = pg.SetSetting(flag, "true")
-			continue
-		}
-		a, err := pg.CreateAgent(p.Key, p.Name, p.Description)
-		if err != nil {
-			log.Printf("[agents] create preset %s: %v", p.Key, err)
-			continue
-		}
-		if err := pg.SeedPromptIfEmpty(a.ID, p.Prompt); err != nil {
-			log.Printf("[agents] preset %s prompt: %v", p.Key, err)
-		}
-		if err := pg.AddAgentToToolBinding(p.Key, p.Tools); err != nil {
-			log.Printf("[agents] preset %s tools: %v", p.Key, err)
-		}
-		if p.WebSearch {
-			if err := pg.SetAgentWebSearch(p.Key, true); err != nil {
-				log.Printf("[agents] preset %s web search: %v", p.Key, err)
+		s.seedPresetAgent(p)
+		// Skill bindings are insert-if-absent and reapplied on every start, so a
+		// skill added in a later release reaches an agent seeded earlier, an
+		// operator's toggle-off is kept, and a deleted agent is a no-op.
+		if len(p.Skills) > 0 {
+			if err := pg.SeedAgentSkills(p.Key, p.Skills); err != nil {
+				log.Printf("[agents] preset %s skills: %v", p.Key, err)
 			}
 		}
-		if p.RunSeconds > 0 {
-			if err := pg.SetAgentRunSeconds(p.Key, p.RunSeconds); err != nil {
-				log.Printf("[agents] preset %s run seconds: %v", p.Key, err)
-			}
-		}
-		_ = pg.SetSetting(flag, "true")
-		log.Printf("[agents] seeded preset agent %q", p.Name)
 	}
+}
+
+// seedPresetAgent creates one preset agent unless its seed flag is set.
+func (s *Server) seedPresetAgent(p agent.PresetAgent) {
+	pg := s.m.pg
+	flag := "preset_agent_" + p.Key + "_v1"
+	if v, _, _ := pg.GetSetting(flag); v == "true" {
+		return
+	}
+	if existing, err := pg.GetAgentByKey(p.Key); err != nil {
+		log.Printf("[agents] preset %s: %v", p.Key, err)
+		return // retry next start
+	} else if existing != nil {
+		_ = pg.SetSetting(flag, "true")
+		return
+	}
+	a, err := pg.CreateAgent(p.Key, p.Name, p.Description)
+	if err != nil {
+		log.Printf("[agents] create preset %s: %v", p.Key, err)
+		return
+	}
+	if err := pg.SeedPromptIfEmpty(a.ID, p.Prompt); err != nil {
+		log.Printf("[agents] preset %s prompt: %v", p.Key, err)
+	}
+	if err := pg.AddAgentToToolBinding(p.Key, p.Tools); err != nil {
+		log.Printf("[agents] preset %s tools: %v", p.Key, err)
+	}
+	if p.WebSearch {
+		if err := pg.SetAgentWebSearch(p.Key, true); err != nil {
+			log.Printf("[agents] preset %s web search: %v", p.Key, err)
+		}
+	}
+	if p.RunSeconds > 0 {
+		if err := pg.SetAgentRunSeconds(p.Key, p.RunSeconds); err != nil {
+			log.Printf("[agents] preset %s run seconds: %v", p.Key, err)
+		}
+	}
+	_ = pg.SetSetting(flag, "true")
+	log.Printf("[agents] seeded preset agent %q", p.Name)
 }

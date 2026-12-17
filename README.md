@@ -299,7 +299,12 @@ worker remains confined to the intent it claimed.
   (SAST)** (white-box review of uploaded or cloned code, secrets and vulnerable dependencies),
   **Knowledge Curator** (turns knowledge-base articles into technique notes for the agents) and
   **Verificator** (re-verifies registered findings with a negative control and marks them
-  confirmed or false positive).
+  confirmed or false positive), plus **Cloud & Infra Auditor** (AWS, Azure, GCP, Kubernetes,
+  images and IaC, read-only), **Auth & Identity Tester** (reset, MFA, sessions, JWT, OAuth/OIDC,
+  SAML), **Network & AD Assessor** (internal services, Active Directory paths, Wi-Fi),
+  **Firmware & Binary Analyst** (extraction, SBOM to CVEs, hardening, decompilation) and
+  **Vulnerability Researcher** (new-CVE hunting: variant analysis, source audit and fuzzing in a
+  lab, coordinated-disclosure drafts).
 - **Reports and exports**: findings, evidence and task archives, with traffic snapshots kept
   encrypted at rest.
 
