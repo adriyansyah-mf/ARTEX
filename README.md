@@ -293,6 +293,13 @@ worker remains confined to the intent it claimed.
 - **Vulnerability retest loop**: a dedicated `retester` agent re-runs a finding with optional fixed
   version/conditions, records `Still reproducible / Fixed / Cannot confirm`, and can move the
   finding to `Fixed` automatically. Original evidence and reports are preserved.
+- **Ready-made specialist agents** (Chat page, editable like any custom agent): **CVE Hunter**
+  (product/version → CVEs ranked by CISA KEV and EPSS, least intrusive verification first),
+  **Recon / OSINT** (attack-surface mapping, passive first, assets recorded), **Code Reviewer
+  (SAST)** (white-box review of uploaded or cloned code, secrets and vulnerable dependencies),
+  **Knowledge Curator** (turns knowledge-base articles into technique notes for the agents) and
+  **Verificator** (re-verifies registered findings with a negative control and marks them
+  confirmed or false positive).
 - **Reports and exports**: findings, evidence and task archives, with traffic snapshots kept
   encrypted at rest.
 
