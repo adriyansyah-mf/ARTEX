@@ -65,6 +65,8 @@ import type {
   InterceptRule,
   JudgeConfig,
   JudgeUsage,
+  KnowledgeEntry,
+  KnowledgeEntryInput,
   LLMModelLimits,
   LLMPoolStatus,
   LLMProfile,
@@ -1456,6 +1458,16 @@ export const api = {
   updateAgent: (key: string, name: string, description = "") =>
     patch<{ ok: boolean }>(`/agents/${key}`, { name, description }),
   deleteAgent: (key: string) => del<{ deleted: string }>(`/agents/${key}`),
+
+  // ---- knowledge base (operator notes read by the agents) ----
+  knowledgeEntries: () =>
+    get<{ entries: KnowledgeEntry[] }>("/knowledge-base").then((r) =>
+      arr(r.entries).map((e) => ({ ...e, tags: arr(e.tags) })),
+    ),
+  createKnowledgeEntry: (input: KnowledgeEntryInput) => post<KnowledgeEntry>("/knowledge-base", input),
+  updateKnowledgeEntry: (id: number, input: Partial<KnowledgeEntryInput>) =>
+    patch<KnowledgeEntry>(`/knowledge-base/${id}`, input),
+  deleteKnowledgeEntry: (id: number) => del<{ deleted: number }>(`/knowledge-base/${id}`),
 
   // ---- conversations (chat page) ----
   conversations: () => get<{ conversations: Conversation[] }>("/conversations").then((r) => arr(r.conversations)),

@@ -22,6 +22,7 @@ import type {
   FindingTraffic,
   FindingTrafficBinding,
   IntentAsset,
+  KnowledgeEntry,
   ScopeRow,
   Task,
   TaskArchive,
@@ -74,6 +75,24 @@ const mockFindings = structuredClone(D.findings);
 const mockLLMRecords = structuredClone(D.llmRecords);
 const mockTaskTemplates = structuredClone(D.taskTemplates);
 const mockTaskCategories = structuredClone(D.taskCategories);
+const mockKnowledgeEntries: KnowledgeEntry[] = [
+  {
+    id: 1,
+    title: "Engagement rules",
+    content:
+      "Test only during business hours (09:00-17:00 UTC).\nNever run more than 5 login attempts per minute against /login.\nReport findings with a CWE id.",
+    tags: ["rules"],
+    enabled: true,
+    author: "operator",
+    source_url: "",
+    created_at: "2026-01-02T09:00:00Z",
+    updated_at: "2026-01-02T09:00:00Z",
+  },
+];
+const knowledgeTags = (raw: unknown): string[] =>
+  Array.isArray(raw)
+    ? [...new Set(raw.map((x) => String(x).trim().toLowerCase().split(/\s+/).join("-")).filter(Boolean))]
+    : [];
 const mockConversations = structuredClone(D.conversations);
 const mockRetests: FindingRetest[] = [];
 const mockRetestMessages: Record<number, Activity[]> = {};
@@ -1347,6 +1366,47 @@ function route(m: string, path: string, seg: string[], q: URLSearchParams, b: Re
     return task;
   }
   if (path === "/task-templates" && m === "GET") return { templates: mockTaskTemplates };
+  if (path === "/knowledge-base" && m === "GET") return { entries: mockKnowledgeEntries };
+  if (path === "/knowledge-base" && m === "POST") {
+    const now = new Date().toISOString();
+    const title = String(b.title ?? "").trim();
+    const content = String(b.content ?? "").trim();
+    if (!title || !content) throw new Error("title and content are required");
+    if (mockKnowledgeEntries.some((e) => e.title.toLowerCase() === title.toLowerCase())) {
+      throw new Error("an entry with this title already exists");
+    }
+    const created: KnowledgeEntry = {
+      id: mockKnowledgeEntries.reduce((max, e) => Math.max(max, e.id), 0) + 1,
+      title,
+      content,
+      tags: knowledgeTags(b.tags),
+      enabled: b.enabled !== false,
+      author: "operator",
+      source_url: typeof b.source_url === "string" ? b.source_url.trim() : "",
+      created_at: now,
+      updated_at: now,
+    };
+    mockKnowledgeEntries.unshift(created);
+    return created;
+  }
+  if (seg[0] === "knowledge-base" && seg.length === 2 && m === "PATCH") {
+    const entry = mockKnowledgeEntries.find((e) => e.id === Number(seg[1]));
+    if (!entry) throw new Error("knowledge base entry not found");
+    if (typeof b.title === "string") entry.title = b.title.trim();
+    if (typeof b.content === "string") entry.content = b.content.trim();
+    if (Array.isArray(b.tags)) entry.tags = knowledgeTags(b.tags);
+    if (typeof b.enabled === "boolean") entry.enabled = b.enabled;
+    if (typeof b.source_url === "string") entry.source_url = b.source_url.trim();
+    entry.updated_at = new Date().toISOString();
+    mockKnowledgeEntries.sort((x, y) => y.updated_at.localeCompare(x.updated_at) || y.id - x.id);
+    return entry;
+  }
+  if (seg[0] === "knowledge-base" && seg.length === 2 && m === "DELETE") {
+    const id = Number(seg[1]);
+    const index = mockKnowledgeEntries.findIndex((e) => e.id === id);
+    if (index >= 0) mockKnowledgeEntries.splice(index, 1);
+    return { deleted: id };
+  }
   if (path === "/task-templates" && m === "POST") {
     const now = new Date().toISOString();
     const name = normalizedTemplateName(b.name);
