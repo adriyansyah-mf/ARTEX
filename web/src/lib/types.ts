@@ -599,6 +599,8 @@ export interface Finding {
   inherited?: boolean;
   assets?: FindingAsset[];
   ts: string;
+  // CISA KEV / EPSS data of the CVE ids the finding mentions, KEV entries first.
+  vuln_intel?: VulnIntelMatch[];
 }
 
 // FindingsPage is the server-side paginated response of the findings list.
@@ -2086,6 +2088,73 @@ export interface KnowledgeEntry {
   source_url: string;
   created_at: string;
   updated_at: string;
+}
+
+// Vulnerability intelligence (AI & Tools > Vulnerability Intel): the CISA
+// Known Exploited Vulnerabilities catalog and FIRST EPSS scores, synced
+// locally and read by the agents through vuln_intel_lookup.
+export interface KEVEntry {
+  cve_id: string;
+  vendor_project: string;
+  product: string;
+  vulnerability_name: string;
+  short_description: string;
+  required_action: string;
+  notes?: string;
+  cwes: string[] | null;
+  date_added?: string;
+  due_date?: string;
+  known_ransomware: boolean;
+}
+
+export interface EPSSScore {
+  cve_id: string;
+  epss: number;
+  percentile: number;
+}
+
+export interface VulnIntelMatch {
+  cve_id: string;
+  kev?: KEVEntry;
+  epss?: EPSSScore;
+}
+
+export interface KEVSearchHit extends KEVEntry {
+  epss?: EPSSScore;
+}
+
+export type VulnIntelSourceKey = "kev" | "epss";
+
+export interface VulnIntelSource {
+  source: VulnIntelSourceKey;
+  version: string;
+  released_at?: string;
+  item_count: number;
+  origin: string;
+  last_success_at?: string;
+  last_attempt_at?: string;
+  last_error?: string;
+}
+
+export interface VulnIntelSyncResult {
+  source: VulnIntelSourceKey;
+  count?: number;
+  origin?: string;
+  error?: string;
+}
+
+export interface VulnIntelStatus {
+  sources: VulnIntelSource[];
+  auto_sync: boolean;
+  feeds: Record<VulnIntelSourceKey, string[]>;
+  results?: VulnIntelSyncResult[];
+}
+
+export interface KEVSearchPage {
+  items: KEVSearchHit[];
+  total: number;
+  page: number;
+  page_size: number;
 }
 
 export interface KnowledgeEntryInput {

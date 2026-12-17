@@ -341,6 +341,7 @@ func New(ctx context.Context, m *Manager, skillDir string, dataDir string, keyDi
 		}
 		go s.evidenceStore().RunGC(s.ctx)
 		go s.runTrafficRetention(s.ctx)
+		go s.runVulnIntelSync(s.ctx)  // CISA KEV / EPSS daily sync; does nothing until the operator enables it
 		s.seedPythonInterpreter()     // custom script tool: detect the python interpreter at boot and store it (only when empty)
 		go newScheduler(s).Run(s.ctx) // P3 trigger scheduling (scheduled/finding/goal events), custom agents only
 		// Vulnerability IM push delivery engine. Sits beside the Scheduler but independent: push latency demands (3s)
@@ -911,6 +912,13 @@ func (s *Server) apiRoutes() *apiMux {
 	s.handle(mux, "POST /api/knowledge-base", perm.Authenticated, s.pgCreateKnowledgeEntry)
 	s.handle(mux, "PATCH /api/knowledge-base/{id}", perm.Authenticated, s.pgUpdateKnowledgeEntry)
 	s.handle(mux, "DELETE /api/knowledge-base/{id}", perm.Authenticated, s.pgDeleteKnowledgeEntry)
+	// Vulnerability intel (CISA KEV + FIRST EPSS), read by vuln_intel_lookup.
+	s.handle(mux, "GET /api/vuln-intel", perm.Authenticated, s.getVulnIntelStatus)
+	s.handle(mux, "PUT /api/vuln-intel/settings", perm.Authenticated, s.putVulnIntelSettings)
+	s.handle(mux, "POST /api/vuln-intel/sync", perm.Authenticated, s.postVulnIntelSync)
+	s.handle(mux, "POST /api/vuln-intel/import", perm.Authenticated, s.postVulnIntelImport)
+	s.handle(mux, "GET /api/vuln-intel/kev", perm.Authenticated, s.getVulnIntelKEV)
+	s.handle(mux, "GET /api/vuln-intel/lookup", perm.Authenticated, s.getVulnIntelLookup)
 	s.handle(mux, "GET /api/tasks/{id}", perm.Authenticated, s.getTask)
 	s.handle(mux, "GET /api/tasks/{id}/outcome", perm.Authenticated, s.taskOutcome)
 	s.handle(mux, "GET /api/tasks/{id}/egress", perm.Authenticated, s.taskEgress)
@@ -2717,6 +2725,7 @@ func (s *Server) findings(w http.ResponseWriter, r *http.Request) {
 			for _, f := range fs {
 				out = append(out, findingFromDB(f, assets))
 			}
+			attachFindingVulnIntel(s.m.pg, out)
 			writeJSON(w, 200, out)
 			return
 		}
@@ -2732,6 +2741,7 @@ func (s *Server) findings(w http.ResponseWriter, r *http.Request) {
 		for _, f := range fs {
 			out = append(out, findingFromDB(f, assets))
 		}
+		attachFindingVulnIntel(s.m.pg, out)
 		writeJSON(w, 200, map[string]any{"items": out, "total": total, "page": page, "page_size": limit})
 		return
 	}
@@ -2790,6 +2800,7 @@ func (s *Server) findings(w http.ResponseWriter, r *http.Request) {
 			s.resolveAssetIDs(sourceAssetIDs),
 		)...)
 	}
+	attachFindingVulnIntel(s.m.pg, out)
 	writeJSON(w, 200, out)
 }
 
@@ -2881,7 +2892,9 @@ func (s *Server) getFinding(w http.ResponseWriter, r *http.Request) {
 		dto.SourceTaskID = sourceTaskID
 		dto.Inherited = inherited
 	}
-	writeJSON(w, 200, dto)
+	one := []FindingDTO{dto}
+	attachFindingVulnIntel(s.m.pg, one)
+	writeJSON(w, 200, one[0])
 }
 
 // findingsExport exports the Findings page's vulnerabilities.
@@ -2930,6 +2943,7 @@ func (s *Server) findingsExport(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 500, err.Error())
 		return
 	}
+	attachDBFindingVulnIntel(s.m.pg, fs)
 
 	stage, err := os.MkdirTemp("", "artex-finding-export-")
 	if err != nil {
@@ -2977,7 +2991,9 @@ func (s *Server) findingsExport(w http.ResponseWriter, r *http.Request) {
 				f.TrafficBindings[i].Snapshot.ReqHead = ""
 				f.TrafficBindings[i].Snapshot.RespHead = ""
 			}
-			out = append(out, findingFromDB(f, assets))
+			dto := findingFromDB(f, assets)
+			dto.VulnIntel = f.VulnIntel
+			out = append(out, dto)
 		}
 		setDownload("application/json; charset=utf-8", "findings-"+stamp+".json")
 		enc := json.NewEncoder(w)
@@ -5263,10 +5279,15 @@ func (s *Server) getReport(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	var intel report.VulnIntelLookup
+	if s.m.pg != nil {
+		intel = s.m.pg.VulnIntelForTexts
+	}
 	md := report.Markdown(report.Input{
 		Title: t.Description, Goal: t.Goal, GeneratedAt: time.Now(),
 		AssetCounts: counts, Findings: findings, Coverage: ledger,
-		Quality: quality,
+		Quality:   quality,
+		VulnIntel: intel,
 	})
 	w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
 	w.WriteHeader(200)

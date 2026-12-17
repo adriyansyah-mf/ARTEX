@@ -1,6 +1,9 @@
 export const queryKeys = {
   agents: () => ["agents"] as const,
   knowledgeEntries: () => ["knowledgeEntries"] as const,
+  vulnIntelStatus: () => ["vulnIntelStatus"] as const,
+  kevSearch: (q: string, ransomware: boolean, sort: string, page: number) =>
+    ["kevSearch", q, ransomware, sort, page] as const,
   settings: () => ["settings"] as const,
   noiseStatus: () => ["noiseStatus"] as const,
   mcpServers: () => ["mcpServers"] as const,

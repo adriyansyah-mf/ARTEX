@@ -401,6 +401,10 @@ type FindingDTO struct {
 	Inherited       bool              `json:"inherited,omitempty"`
 	Assets          []FindingAssetDTO `json:"assets,omitempty"`
 	TS              string            `json:"ts"`
+
+	// VulnIntel is the CISA KEV / EPSS data of the CVE ids the finding mentions
+	// (KEV entries first); empty when none is known.
+	VulnIntel []db.VulnIntelMatch `json:"vuln_intel,omitempty"`
 }
 
 // FindingAssetDTO is one asset a finding is anchored to, pre-labelled for display.

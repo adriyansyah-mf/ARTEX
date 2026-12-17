@@ -47,6 +47,7 @@ import type {
   FindingStatus,
   Severity,
   VerificationStatus,
+  VulnIntelMatch,
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -105,6 +106,60 @@ export const VERIFICATION_META: Record<VerificationStatus, { label: string; tone
   not_assessed: { label: t("Not assessed"), tone: "red" },
   false_positive: { label: t("False positive"), tone: "neutral" },
 };
+
+const epssPercent = (v: number) => `${(v * 100).toFixed(v >= 0.1 ? 0 : 1)}%`;
+
+// VulnIntelBadges marks the CVEs a finding mentions that are in the CISA Known
+// Exploited Vulnerabilities catalog, or that have an EPSS score. compact shows
+// only the most significant one (KEV first, then the highest EPSS).
+export function VulnIntelBadges({
+  finding,
+  compact = false,
+}: {
+  finding: Pick<Finding, "vuln_intel">;
+  compact?: boolean;
+}) {
+  const matches = finding.vuln_intel ?? [];
+  if (matches.length === 0) return null;
+  const shown = compact ? matches.slice(0, 1) : matches;
+  return (
+    <>
+      {shown.map((m) => (
+        <VulnIntelBadge key={m.cve_id} match={m} />
+      ))}
+      {compact && matches.length > 1 && <Badge variant="outline">+{matches.length - 1}</Badge>}
+    </>
+  );
+}
+
+function VulnIntelBadge({ match: m }: { match: VulnIntelMatch }) {
+  if (m.kev) {
+    return (
+      <Badge
+        variant="destructive"
+        title={t("{cve} is in the CISA Known Exploited Vulnerabilities catalog (added {date})", {
+          cve: m.cve_id,
+          date: m.kev.date_added ?? "—",
+        })}
+      >
+        {t("Known exploited")} · {m.cve_id}
+        {m.kev.known_ransomware ? ` · ${t("Ransomware")}` : ""}
+        {m.epss ? ` · EPSS ${epssPercent(m.epss.epss)}` : ""}
+      </Badge>
+    );
+  }
+  if (!m.epss) return null;
+  return (
+    <Badge
+      variant="outline"
+      title={t("EPSS: probability of exploitation in the next 30 days (percentile {pct})", {
+        pct: epssPercent(m.epss.percentile),
+      })}
+    >
+      {m.cve_id} · EPSS {epssPercent(m.epss.epss)}
+    </Badge>
+  );
+}
 
 // VerificationBadge shows the automated verification outcome ("Verified L3" when a
 // proof-of-exploitation level is declared). It renders nothing when the finding carries
@@ -295,6 +350,7 @@ export function FindingsTable({
                     <div className="flex flex-wrap items-center gap-1">
                       <Badge variant="outline">{t("Traffic evidence: {count}", { count: f.traffic_count ?? 0 })}</Badge>
                       <VerificationBadge finding={f} />
+                      <VulnIntelBadges finding={f} compact />
                     </div>
                   </div>
                 </TableCell>

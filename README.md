@@ -1062,6 +1062,14 @@ failed check is not retried within that window). When the release is newer, the 
 dismissible strip linking to Releases. The request sends only `User-Agent: artex-update-check`.
 Unset, ARTEX makes no update request and shows no banner.
 
+**Vulnerability intel (CISA KEV + EPSS, off until you sync)**: AI & Tools > Vulnerability Intel
+downloads the CISA Known Exploited Vulnerabilities catalog (cisa.gov, falling back to the
+`cisagov/kev-data` GitHub mirror) and the FIRST EPSS scores only when you press **Sync now** or
+turn on the daily sync. Requests send only `User-Agent: artex-vuln-intel`. Set `ARTEX_KEV_URL` /
+`ARTEX_EPSS_URL` to use an internal mirror, or import the files on the page in offline installs.
+The agents read the data with the `vuln_intel_lookup` tool, and findings and reports mark
+known-exploited CVEs.
+
 #### Upgrading from a clone made before 2026-10-23
 
 The repository history was rewritten that day to drop a personal email address from the commit
