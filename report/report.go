@@ -33,6 +33,12 @@ type Input struct {
 	// row exists. Collapsing failure into absence would turn a database error into a
 	// statement about the finding.
 	Quality map[int64]db.FindingQuality
+
+	// VulnIntel, when set, resolves the CVE ids each finding mentions against
+	// the local CISA KEV / EPSS data: known-exploited findings are counted in
+	// the summary, listed first within their severity and annotated. nil or a
+	// failing lookup leaves the report without that data.
+	VulnIntel VulnIntelLookup
 }
 
 // reportMaxGaps caps the coverage gap list of the report; the rest is counted.
@@ -46,6 +52,7 @@ type findingView struct {
 	PoC       string
 	Status    string  // triage label mirrored onto the node ("" when never triaged)
 	Q         Quality // proof-strength fields grafted from the standalone row
+	Intel     []db.VulnIntelMatch
 }
 
 func parseFinding(n *db.Node) findingView {
@@ -173,9 +180,28 @@ func Markdown(in Input) string {
 		counts.add(v.Severity, v.Q)
 	}
 
+	kevFindings := 0
+	if in.VulnIntel != nil && len(fs) > 0 {
+		groups := make([][]string, len(fs))
+		for i, f := range fs {
+			groups[i] = []string{f.Name, f.VulnClass, f.Summary, f.PoC, f.Q.Report}
+		}
+		if intel, err := in.VulnIntel(groups); err == nil {
+			for i, ms := range intel {
+				fs[i].Intel = ms
+				if hasKEV(ms) {
+					kevFindings++
+				}
+			}
+		}
+	}
+
 	// summary
 	fmt.Fprintf(&b, "## Summary\n\n")
 	fmt.Fprintf(&b, "- Confirmed findings: **%d**\n", len(fs))
+	if kevFindings > 0 {
+		fmt.Fprintf(&b, "- Findings with a known-exploited CVE (CISA KEV): **%d**\n", kevFindings)
+	}
 	if excluded > 0 {
 		fmt.Fprintf(&b, "- Left out after triage (false positive, duplicate or ignored): %d\n", excluded)
 	}
@@ -206,7 +232,12 @@ func Markdown(in Input) string {
 	if len(fs) == 0 {
 		b.WriteString("_No vulnerabilities confirmed this time._\n\n")
 	} else {
-		sort.SliceStable(fs, func(i, j int) bool { return severityRank(fs[i].Severity) < severityRank(fs[j].Severity) })
+		sort.SliceStable(fs, func(i, j int) bool {
+			if ri, rj := severityRank(fs[i].Severity), severityRank(fs[j].Severity); ri != rj {
+				return ri < rj
+			}
+			return hasKEV(fs[i].Intel) && !hasKEV(fs[j].Intel)
+		})
 		for i, f := range fs {
 			if i > 0 {
 				b.WriteString("---\n\n")
@@ -215,6 +246,7 @@ func Markdown(in Input) string {
 			fmt.Fprintf(&b, "### %d. %s\n\n", i+1, findingHeading(f.Severity, name))
 			writeFindingSummary(&b, name, f.Summary, false)
 			fmt.Fprintf(&b, "- **Status**: %s\n\n", nz(f.Status, "Not recorded"))
+			writeVulnIntel(&b, f.Intel)
 			writeAssessment(&b, f.Q, f.PoC, "####", true)
 			b.WriteString(staleReportNotice(f.Q.ReportStale()))
 			b.WriteString(detailedReport(reportBody(f.Q.Report, name, f.Severity), "**Detailed report:**"))

@@ -65,6 +65,7 @@ import type {
   InterceptRule,
   JudgeConfig,
   JudgeUsage,
+  KEVSearchPage,
   KnowledgeEntry,
   KnowledgeEntryInput,
   LLMModelLimits,
@@ -133,6 +134,9 @@ import type {
   TrafficStreamDirection,
   TrafficStreamPage,
   UsageStats,
+  VulnIntelMatch,
+  VulnIntelSourceKey,
+  VulnIntelStatus,
   WorkspaceFile,
   WorkspaceListing,
 } from "@/lib/types";
@@ -1468,6 +1472,37 @@ export const api = {
   updateKnowledgeEntry: (id: number, input: Partial<KnowledgeEntryInput>) =>
     patch<KnowledgeEntry>(`/knowledge-base/${id}`, input),
   deleteKnowledgeEntry: (id: number) => del<{ deleted: number }>(`/knowledge-base/${id}`),
+
+  // ---- vulnerability intel (CISA KEV + FIRST EPSS, read by vuln_intel_lookup) ----
+  vulnIntelStatus: () => get<VulnIntelStatus>("/vuln-intel").then((r) => ({ ...r, sources: arr(r.sources) })),
+  setVulnIntelAutoSync: (auto_sync: boolean) => put<VulnIntelStatus>("/vuln-intel/settings", { auto_sync }),
+  syncVulnIntel: (sources?: VulnIntelSourceKey[]) =>
+    post<VulnIntelStatus>("/vuln-intel/sync", sources ? { sources } : {}),
+  importVulnIntel: (source: VulnIntelSourceKey, file: File) =>
+    http<VulnIntelStatus>(`/vuln-intel/import?source=${source}&name=${encodeURIComponent(file.name)}`, {
+      method: "POST",
+      body: file,
+      headers: { "Content-Type": "application/octet-stream" },
+    }),
+  searchKEV: (params: {
+    q?: string;
+    ransomware?: boolean;
+    sort?: "date_added" | "epss";
+    page?: number;
+    pageSize?: number;
+  }) => {
+    const qs = new URLSearchParams();
+    if (params.q?.trim()) qs.set("q", params.q.trim());
+    if (params.ransomware) qs.set("ransomware", "1");
+    if (params.sort) qs.set("sort", params.sort);
+    qs.set("page", String(params.page ?? 1));
+    qs.set("page_size", String(params.pageSize ?? 50));
+    return get<KEVSearchPage>(`/vuln-intel/kev?${qs}`).then((r) => ({ ...r, items: arr(r.items) }));
+  },
+  lookupVulnIntel: (cves: string[]) =>
+    get<{ results: VulnIntelMatch[] }>(`/vuln-intel/lookup?cve=${encodeURIComponent(cves.join(","))}`).then((r) =>
+      arr(r.results),
+    ),
 
   // ---- conversations (chat page) ----
   conversations: () => get<{ conversations: Conversation[] }>("/conversations").then((r) => arr(r.conversations)),

@@ -37,6 +37,7 @@ import {
   ReportStateBadge,
   SEVERITIES,
   VerificationBadge,
+  VulnIntelBadges,
 } from "../_components/findings-table";
 import { FindingLineageView } from "./lineage";
 
@@ -280,6 +281,7 @@ function FindingDetailInner({ id, contextTaskId, backHref }: { id: string; conte
                 {fmtTime(finding.ts)}
               </time>
             </span>
+            <VulnIntelBadges finding={finding} />
           </div>
         </div>
 

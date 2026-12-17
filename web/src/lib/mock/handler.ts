@@ -22,6 +22,7 @@ import type {
   FindingTraffic,
   FindingTrafficBinding,
   IntentAsset,
+  KEVSearchHit,
   KnowledgeEntry,
   ScopeRow,
   Task,
@@ -34,6 +35,8 @@ import type {
   TaskTemplate,
   TrafficEvidenceRole,
   TrafficEvidenceSnapshot,
+  VulnIntelSourceKey,
+  VulnIntelStatus,
 } from "../types";
 import * as D from "./data";
 
@@ -89,6 +92,57 @@ const mockKnowledgeEntries: KnowledgeEntry[] = [
     updated_at: "2026-01-02T09:00:00Z",
   },
 ];
+const mockKEV: KEVSearchHit[] = [
+  {
+    cve_id: "CVE-2024-3400",
+    vendor_project: "Palo Alto Networks",
+    product: "PAN-OS",
+    vulnerability_name: "Palo Alto Networks PAN-OS Command Injection Vulnerability",
+    short_description: "Command injection in the GlobalProtect feature allows unauthenticated remote code execution.",
+    required_action: "Apply mitigations per vendor instructions.",
+    cwes: ["CWE-77"],
+    date_added: "2024-04-12",
+    due_date: "2024-04-19",
+    known_ransomware: false,
+    epss: { cve_id: "CVE-2024-3400", epss: 0.943, percentile: 0.999 },
+  },
+  {
+    cve_id: "CVE-2021-44228",
+    vendor_project: "Apache",
+    product: "Log4j2",
+    vulnerability_name: "Apache Log4j2 Remote Code Execution Vulnerability",
+    short_description: "JNDI features do not protect against attacker-controlled LDAP endpoints.",
+    required_action: "Apply updates per vendor instructions.",
+    cwes: ["CWE-20", "CWE-400", "CWE-502"],
+    date_added: "2021-12-10",
+    due_date: "2021-12-24",
+    known_ransomware: true,
+    epss: { cve_id: "CVE-2021-44228", epss: 0.944, percentile: 0.999 },
+  },
+];
+const mockVulnIntel: { autoSync: boolean; loaded: Partial<Record<VulnIntelSourceKey, string>> } = {
+  autoSync: false,
+  loaded: {},
+};
+const mockVulnIntelStatus = (): VulnIntelStatus => ({
+  auto_sync: mockVulnIntel.autoSync,
+  feeds: {
+    kev: ["https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"],
+    epss: ["https://epss.empiricalsecurity.com/epss_scores-current.csv.gz"],
+  },
+  sources: (["kev", "epss"] as const).map((source) => {
+    const at = mockVulnIntel.loaded[source];
+    const version = source === "kev" ? "2026.12.16" : "v2025.03.14";
+    const count = source === "kev" ? mockKEV.length : mockKEV.length + 1;
+    return {
+      source,
+      version: at ? version : "",
+      item_count: at ? count : 0,
+      origin: at ? "mock" : "",
+      last_success_at: at,
+    };
+  }),
+});
 const knowledgeTags = (raw: unknown): string[] =>
   Array.isArray(raw)
     ? [...new Set(raw.map((x) => String(x).trim().toLowerCase().split(/\s+/).join("-")).filter(Boolean))]
@@ -1406,6 +1460,50 @@ function route(m: string, path: string, seg: string[], q: URLSearchParams, b: Re
     const index = mockKnowledgeEntries.findIndex((e) => e.id === id);
     if (index >= 0) mockKnowledgeEntries.splice(index, 1);
     return { deleted: id };
+  }
+  if (path === "/vuln-intel" && m === "GET") return mockVulnIntelStatus();
+  if (path === "/vuln-intel/settings" && m === "PUT") {
+    mockVulnIntel.autoSync = b.auto_sync === true;
+    return mockVulnIntelStatus();
+  }
+  if ((path === "/vuln-intel/sync" || path === "/vuln-intel/import") && m === "POST") {
+    const now = new Date().toISOString();
+    const sources: VulnIntelSourceKey[] =
+      path === "/vuln-intel/import" ? [q.get("source") === "epss" ? "epss" : "kev"] : ["kev", "epss"];
+    for (const s of sources) {
+      mockVulnIntel.loaded[s] = now;
+    }
+    return {
+      ...mockVulnIntelStatus(),
+      results: sources.map((source) => ({
+        source,
+        count: source === "kev" ? mockKEV.length : mockKEV.length + 1,
+        origin: "mock",
+      })),
+    };
+  }
+  if (path === "/vuln-intel/kev" && m === "GET") {
+    const words = (q.get("q") ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+    let items = mockVulnIntel.loaded.kev
+      ? mockKEV.filter((e) => {
+          const hay = `${e.cve_id} ${e.vendor_project} ${e.product} ${e.vulnerability_name}`.toLowerCase();
+          return words.every((w) => hay.includes(w)) && (q.get("ransomware") !== "1" || e.known_ransomware);
+        })
+      : [];
+    if (q.get("sort") === "epss") items = [...items].sort((x, y) => (y.epss?.epss ?? -1) - (x.epss?.epss ?? -1));
+    return { items, total: items.length, page: 1, page_size: 50 };
+  }
+  if (path === "/vuln-intel/lookup" && m === "GET") {
+    const ids = (q.get("cve") ?? "")
+      .split(",")
+      .map((s) => s.trim().toUpperCase())
+      .filter(Boolean);
+    return {
+      results: ids.map((id) => {
+        const hit = mockVulnIntel.loaded.kev ? mockKEV.find((e) => e.cve_id === id) : undefined;
+        return { cve_id: id, kev: hit, epss: hit?.epss };
+      }),
+    };
   }
   if (path === "/task-templates" && m === "POST") {
     const now = new Date().toISOString();

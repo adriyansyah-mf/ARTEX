@@ -791,6 +791,8 @@ func (t *ToolSet) WorkerTools() []actool.CoreTool {
 		// knowledge_base_search / knowledge_base_write: read the knowledge base
 		// (operator notes and earlier AI lessons) and record new durable lessons.
 		t.knowledgeBaseSearch(), t.knowledgeBaseWrite(),
+		// vuln_intel_lookup: CISA KEV + EPSS, to test known-exploited CVEs first.
+		t.vulnIntelLookup(),
 		// lease_status: check live per-host mutation leases before hitting lease conflicts.
 		t.leaseStatus(),
 		t.waitForLease(),
@@ -808,6 +810,8 @@ func (t *ToolSet) MainAgentTools() []actool.CoreTool {
 		t.networkAccess(), t.graphOverview(), t.listFindings(), t.listFacts(), t.nodeDetail(),
 		// knowledge_base_search / knowledge_base_write: the shared knowledge base.
 		t.knowledgeBaseSearch(), t.knowledgeBaseWrite(),
+		// vuln_intel_lookup: CISA KEV + EPSS.
+		t.vulnIntelLookup(),
 		t.expandDigest(), // cold-digest §6.1
 		t.getWorkerOutput(), t.getWorkerTrace(), t.searchAllWorkerTraces(), t.addHint(), t.addIntent(),
 		// steer_work: the human can inject a course-correction instruction into a running

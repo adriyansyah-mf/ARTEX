@@ -27,6 +27,10 @@ func sortFindingsForExport(fs []*db.DBFinding) {
 		if ri != rj {
 			return ri < rj // smaller rank means more severe
 		}
+		// Within a severity, a finding with a known-exploited CVE comes first.
+		if ki, kj := hasKEV(fs[i].VulnIntel), hasKEV(fs[j].VulnIntel); ki != kj {
+			return ki
+		}
 		return fs[i].CreatedAt.After(fs[j].CreatedAt)
 	})
 }
@@ -45,7 +49,17 @@ func FindingsMarkdown(fs []*db.DBFinding, generatedAt time.Time) string {
 	b.WriteString("# Vulnerability Findings Summary Report\n\n")
 	fmt.Fprintf(&b, "- **Generated at**: %s\n\n", reportTime(generatedAt))
 	b.WriteString("## Summary\n\n")
-	fmt.Fprintf(&b, "- **Total findings**: %d\n\n", len(items))
+	fmt.Fprintf(&b, "- **Total findings**: %d\n", len(items))
+	kevFindings := 0
+	for _, f := range items {
+		if hasKEV(f.VulnIntel) {
+			kevFindings++
+		}
+	}
+	if kevFindings > 0 {
+		fmt.Fprintf(&b, "- **Findings with a known-exploited CVE (CISA KEV)**: %d\n", kevFindings)
+	}
+	b.WriteString("\n")
 	var counts findingCounts
 	for _, f := range items {
 		counts.add(f.Severity, qualityFromDBFinding(f))
@@ -99,6 +113,7 @@ func writeExportDetails(b *strings.Builder, f *db.DBFinding, generatedAt *time.T
 		fmt.Fprintf(b, "- **Generated at**: %s\n", reportTime(*generatedAt))
 	}
 	b.WriteString("\n")
+	writeVulnIntel(b, f.VulnIntel)
 
 	q := qualityFromDBFinding(f)
 	writeAssessment(b, q, f.Evidence, level, len(f.TrafficBindings) == 0)
@@ -191,7 +206,7 @@ func FindingsCSV(fs []*db.DBFinding) []byte {
 	var buf bytes.Buffer
 	buf.WriteString("\xEF\xBB\xBF") // UTF-8 BOM
 	w := csv.NewWriter(&buf)
-	_ = w.Write([]string{"ID", "Name", "Class", "Severity", "Status", "Report Stage", "Task", "Found At", "Summary", "Traffic Evidence Count", "Traffic Evidence IDs"})
+	_ = w.Write([]string{"ID", "Name", "Class", "Severity", "Status", "Report Stage", "Task", "Found At", "Summary", "Traffic Evidence Count", "Traffic Evidence IDs", "CISA KEV", "Max EPSS"})
 	for _, f := range items {
 		_ = w.Write([]string{
 			fmt.Sprintf("%d", f.ID),
@@ -205,6 +220,8 @@ func FindingsCSV(fs []*db.DBFinding) []byte {
 			csvCell(strings.TrimSpace(f.Summary)),
 			fmt.Sprint(len(f.TrafficBindings)),
 			csvCell(findingTrafficIDs(f)),
+			csvKEV(f.VulnIntel),
+			csvEPSS(f.VulnIntel),
 		})
 	}
 	w.Flush()

@@ -71,6 +71,7 @@ type DBFinding struct {
 	EvidenceVersion       int64
 	ReportEvidenceVersion int64
 	TrafficBindings       []FindingTrafficBinding // populated only for export
+	VulnIntel             []VulnIntelMatch        // KEV/EPSS data of the CVEs mentioned; populated only for export
 
 	ID                 int64
 	TaskID             *int64
