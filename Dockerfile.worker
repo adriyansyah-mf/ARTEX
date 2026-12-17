@@ -30,6 +30,52 @@ RUN set -eux; \
     find /tmp/ffuf/x -type f -name ffuf -exec install -m 0755 {} /out/ffuf \; ; \
     [ -x /out/ffuf ] || { echo "ffuf not found in ${asset}" >&2; exit 1; }; \
     rm -rf /tmp/ffuf
+# Security tools for the cloud, code-audit and firmware skills: static release
+# binaries, each verified against a sha256 pinned here (taken from the release's
+# own checksum file), never against a file fetched at build time.
+ARG TRIVY_VERSION=0.77.0
+ARG TRIVY_SHA256_AMD64=c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
+ARG TRIVY_SHA256_ARM64=fd74c0251b136a68532f1cdbe38c3a52c2da1b4f11b0b81f643babfbc36ca595
+ARG GITLEAKS_VERSION=8.30.1
+ARG GITLEAKS_SHA256_AMD64=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+ARG GITLEAKS_SHA256_ARM64=e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080
+ARG OSV_SCANNER_VERSION=2.8.0
+ARG OSV_SCANNER_SHA256_AMD64=8ef2f8645e489d8801cfa658c6e7baca2a51e8972170a09e80bedd4ccb768494
+ARG OSV_SCANNER_SHA256_ARM64=ec0fa80a543d7d932b9dbc2e8dab5ccf683a10ca236dde51070509bb04a43f63
+ARG SYFT_VERSION=1.58.0
+ARG SYFT_SHA256_AMD64=8bf6b1b9f1cd0b9eaca595f8f4b45f5d2815850a5b0f78d31fac0023772d24e8
+ARG SYFT_SHA256_ARM64=3d9c44f7ce58599d3bd81461dfec1db79d0df5590485376831b079896448b1e2
+ARG KUBECTL_VERSION=1.38.0
+ARG KUBECTL_SHA256_AMD64=1926169e7cc6b4db41157ea544fb523ef2bf610602d2685839e5628fea9c6cdd
+ARG KUBECTL_SHA256_ARM64=221b7e17e75568a6b65f8c73e8c2db5392784c0083328b83e9c80e603817eee0
+RUN set -eux; \
+    arch="${TARGETARCH:-amd64}"; \
+    case "$arch" in \
+      amd64) TRIVY_ARCH=64bit; GL_ARCH=x64; \
+             TRIVY_SUM="$TRIVY_SHA256_AMD64"; GL_SUM="$GITLEAKS_SHA256_AMD64"; OSV_SUM="$OSV_SCANNER_SHA256_AMD64"; \
+             SYFT_SUM="$SYFT_SHA256_AMD64"; KUBECTL_SUM="$KUBECTL_SHA256_AMD64" ;; \
+      arm64) TRIVY_ARCH=ARM64; GL_ARCH=arm64; \
+             TRIVY_SUM="$TRIVY_SHA256_ARM64"; GL_SUM="$GITLEAKS_SHA256_ARM64"; OSV_SUM="$OSV_SCANNER_SHA256_ARM64"; \
+             SYFT_SUM="$SYFT_SHA256_ARM64"; KUBECTL_SUM="$KUBECTL_SHA256_ARM64" ;; \
+      *) echo "unsupported architecture: ${TARGETARCH}" >&2; exit 1 ;; \
+    esac; \
+    mkdir -p /out /tmp/sec; cd /tmp/sec; \
+    fetch() { \
+      curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 "$1" -o "$2"; \
+      got="$(sha256sum "$2" | cut -d' ' -f1)"; \
+      if [ "$3" != "$got" ]; then echo "checksum mismatch for $2: want $3 got $got" >&2; exit 1; fi; \
+    }; \
+    fetch "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-${TRIVY_ARCH}.tar.gz" trivy.tgz "$TRIVY_SUM"; \
+    tar -xzf trivy.tgz trivy; install -m 0755 trivy /out/trivy; \
+    fetch "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_${GL_ARCH}.tar.gz" gitleaks.tgz "$GL_SUM"; \
+    tar -xzf gitleaks.tgz gitleaks; install -m 0755 gitleaks /out/gitleaks; \
+    fetch "https://github.com/google/osv-scanner/releases/download/v${OSV_SCANNER_VERSION}/osv-scanner_linux_${arch}" osv-scanner "$OSV_SUM"; \
+    install -m 0755 osv-scanner /out/osv-scanner; \
+    fetch "https://github.com/anchore/syft/releases/download/v${SYFT_VERSION}/syft_${SYFT_VERSION}_linux_${arch}.tar.gz" syft.tgz "$SYFT_SUM"; \
+    tar -xzf syft.tgz syft; install -m 0755 syft /out/syft; \
+    fetch "https://dl.k8s.io/release/v${KUBECTL_VERSION}/bin/linux/${arch}/kubectl" kubectl "$KUBECTL_SUM"; \
+    install -m 0755 kubectl /out/kubectl; \
+    cd /; rm -rf /tmp/sec
 COPY go.mod go.sum ./
 COPY landlock/ ./landlock/
 COPY sandbox/ ./sandbox/
@@ -71,6 +117,38 @@ RUN set -eux; \
     chown -R 10001:10001 /workspace /home/exec; \
     chown 0:0 /mnt/extra; \
     chmod 0755 /mnt/extra
+
+# Tools for the internal-network, active-directory, firmware-iot and
+# identity skills, from Debian's signed archive. proxychains4 lets TCP clients
+# that ignore ALL_PROXY (LDAP, SMB, Kerberos over TCP, MSRPC) reach the task's
+# SOCKS5 egress proxy through artex-proxychains; scope is still enforced there.
+RUN set -eux; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends \
+      binutils binwalk checksec cpio file ldap-utils mtd-utils p7zip-full \
+      proxychains4 python3-venv smbclient snmp squashfs-tools sslscan \
+      testssl.sh unzip xz-utils; \
+    rm -rf /var/lib/apt/lists/*
+COPY sandbox/worker/artex-proxychains /usr/local/bin/artex-proxychains
+RUN chmod 0755 /usr/local/bin/artex-proxychains
+
+# Python security tools (impacket, certipy-ad, bloodhound-ce, semgrep) in their
+# own venv so they cannot change the Frida client's pinned dependencies. The
+# closure is fully hash-pinned and wheel-only; see the file's header to
+# regenerate it. Entry points are linked into /usr/local/bin.
+COPY sandbox/worker/requirements-pytools.txt /tmp/requirements-pytools.txt
+RUN set -eux; \
+    python3 -m venv /opt/artex-pytools; \
+    /opt/artex-pytools/bin/pip install --no-cache-dir --disable-pip-version-check \
+      --require-hashes --only-binary :all: --no-deps -r /tmp/requirements-pytools.txt; \
+    rm -f /tmp/requirements-pytools.txt; \
+    /opt/artex-pytools/bin/python -m pip uninstall -y pip; \
+    for f in /opt/artex-pytools/bin/*; do \
+      name="$(basename "$f")"; \
+      case "$name" in python*|pip*|activate*|Activate*) continue ;; esac; \
+      [ -e "/usr/local/bin/$name" ] || ln -s "$f" "/usr/local/bin/$name"; \
+    done; \
+    /opt/artex-pytools/bin/python -X pycache_prefix=/usr/local/lib/artex-pycache -m compileall -q -j0 /opt/artex-pytools/lib
 
 # Pinned Python frida + frida-tools client for Android dynamic instrumentation.
 # Installed from a fully hash-pinned closure with --no-build-isolation so no
@@ -142,6 +220,17 @@ RUN chmod 0755 /usr/local/bin/artex-android-surface
 # Bundled ffuf binary + wordlists: the agent runs in this image, not in the panel.
 COPY --from=wrap-build /out/ffuf /usr/local/bin/ffuf
 RUN chmod 0755 /usr/local/bin/ffuf
+
+# Pinned security tool binaries from the wrap-build stage. They are installed
+# 0755 there and COPY keeps the mode; a chmod here would duplicate ~400 MB of
+# binaries into a second layer. The smoke test below only reads.
+COPY --from=wrap-build /out/trivy /out/gitleaks /out/osv-scanner /out/syft /out/kubectl /usr/local/bin/
+RUN set -eux; \
+    trivy --version; gitleaks version; osv-scanner --version; syft version; kubectl version --client; \
+    semgrep --version; certipy -h >/dev/null; bloodhound-ce-python -h >/dev/null; \
+    GetUserSPNs.py -h >/dev/null; secretsdump.py -h >/dev/null; \
+    binwalk --help >/dev/null; checksec --version; ldapsearch -VV 2>&1 | head -1; \
+    smbclient --version; proxychains4 -h 2>&1 | head -1 || true; sslscan --version | head -2
 COPY wordlists/ /opt/wordlists/
 RUN chmod -R a+rX /opt/wordlists
 

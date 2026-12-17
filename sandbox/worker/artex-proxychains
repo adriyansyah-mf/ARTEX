@@ -1,0 +1,64 @@
+#!/bin/sh
+# artex-proxychains: run a TCP client through the task's SOCKS5 egress proxy.
+#
+# The worker has no route of its own: HTTP clients use HTTP(S)_PROXY and the
+# rest must go through the SOCKS5 proxy named in ALL_PROXY. Tools that speak
+# LDAP, SMB, Kerberos (TCP), MSRPC, SNMP-over-TCP or database protocols ignore
+# ALL_PROXY, so this wrapper writes a proxychains4 configuration for that proxy
+# and runs the command under it. The egress proxy still enforces the task's
+# scope; this only gives the tool a path to it.
+#
+# Limits: TCP only (no UDP, no ICMP, no raw sockets), and statically linked
+# binaries (most Go tools) are not intercepted. Names are resolved by the proxy.
+#
+# Usage: artex-proxychains <command> [args...]
+set -eu
+
+if [ "$#" -eq 0 ]; then
+	echo "usage: artex-proxychains <command> [args...]" >&2
+	exit 2
+fi
+
+proxy="${ALL_PROXY:-${all_proxy:-}}"
+if [ -z "$proxy" ]; then
+	echo "artex-proxychains: ALL_PROXY is not set; no egress proxy in this environment" >&2
+	exit 1
+fi
+
+# socks5h://host:port or socks5://host:port
+hostport="${proxy#*://}"
+hostport="${hostport%%/*}"
+host="${hostport%:*}"
+port="${hostport##*:}"
+host="${host#[}"
+host="${host%]}"
+
+case "$host" in
+*[!0-9.]*)
+	# proxychains needs a numeric address for the proxy itself.
+	ip="$(getent ahostsv4 "$host" | awk 'NR==1 {print $1}')"
+	if [ -z "$ip" ]; then
+		echo "artex-proxychains: cannot resolve proxy host $host" >&2
+		exit 1
+	fi
+	;;
+*) ip="$host" ;;
+esac
+
+conf="$(mktemp /tmp/artex-proxychains.XXXXXX)"
+trap 'rm -f "$conf"' EXIT INT TERM
+cat >"$conf" <<EOF
+strict_chain
+proxy_dns
+remote_dns_subnet 224
+tcp_read_time_out 15000
+tcp_connect_time_out 8000
+localnet 127.0.0.0/255.0.0.0
+[ProxyList]
+socks5 $ip $port
+EOF
+
+# Not exec: the trap must remove the configuration afterwards.
+status=0
+proxychains4 -q -f "$conf" "$@" || status=$?
+exit "$status"

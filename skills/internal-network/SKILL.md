@@ -18,6 +18,7 @@ Under an **authorized** engagement, assess non-web network services: what is rea
 
 1. **Discovery.** Confirm the scope list, then host discovery and top-port scans (`nmap -sS`/`-sT` as the environment allows; in the ARTEX worker, `nmap` is a TCP-connect scan through the task proxy). Add service and version detection (`-sV`) on open ports and record every host and service with `insert_assets`.
 2. **Fingerprint and match.** For each identified product and version call `vuln_intel_lookup` to flag CISA KEV entries and EPSS; hand edge devices (VPN, firewalls, load balancers, file transfer appliances) to the CVE Hunter first, they are the most exploited class.
+   In the ARTEX worker, clients that ignore `ALL_PROXY` (smbclient, ldapsearch, Impacket, database clients) reach the target through `artex-proxychains <command>`. Only TCP passes the proxy: UDP services (SNMP, NetBIOS name service, DNS over UDP, IPMI RMCP) cannot be tested from the worker; report them as untested. `sslscan`, `testssl.sh`, `smbclient`, `ldapsearch` and `snmpwalk` are installed.
 3. **Per-service checks** (read-only):
    - SMB: signing required, SMBv1 enabled, null/guest sessions, readable shares and sensitive files in them (list, do not mass-download).
    - SNMP: v1/v2c with the `public`/`private` communities (approved default check), v3 configuration; what the MIB exposes.
