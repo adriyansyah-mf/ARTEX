@@ -2070,3 +2070,28 @@ export interface InterceptPendingSummary {
   total: number;
   agents: { agent_name: string; count: number }[];
 }
+
+// One knowledge base entry, written by the operator (System > Knowledge Base)
+// or by an agent through knowledge_base_write (author "agent", with the task it
+// ran in). Enabled entries are listed in the agents' overview and readable
+// through the knowledge_base_search tool.
+export interface KnowledgeEntry {
+  id: number;
+  title: string;
+  content: string;
+  tags: string[];
+  enabled: boolean;
+  author: "operator" | "agent";
+  task_id?: number;
+  source_url: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface KnowledgeEntryInput {
+  title: string;
+  content: string;
+  tags: string[];
+  enabled: boolean;
+  source_url: string;
+}

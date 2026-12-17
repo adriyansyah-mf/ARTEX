@@ -788,6 +788,9 @@ func (t *ToolSet) WorkerTools() []actool.CoreTool {
 		// knowledge_lookup: cite a stable ATT&CK/WSTG/CWE id when reporting a
 		// finding or a fact, or look up a test while executing an intent.
 		t.knowledgeLookup(),
+		// knowledge_base_search / knowledge_base_write: read the knowledge base
+		// (operator notes and earlier AI lessons) and record new durable lessons.
+		t.knowledgeBaseSearch(), t.knowledgeBaseWrite(),
 		// lease_status: check live per-host mutation leases before hitting lease conflicts.
 		t.leaseStatus(),
 		t.waitForLease(),
@@ -803,6 +806,8 @@ func (t *ToolSet) WorkerTools() []actool.CoreTool {
 func (t *ToolSet) MainAgentTools() []actool.CoreTool {
 	return []actool.CoreTool{
 		t.networkAccess(), t.graphOverview(), t.listFindings(), t.listFacts(), t.nodeDetail(),
+		// knowledge_base_search / knowledge_base_write: the shared knowledge base.
+		t.knowledgeBaseSearch(), t.knowledgeBaseWrite(),
 		t.expandDigest(), // cold-digest §6.1
 		t.getWorkerOutput(), t.getWorkerTrace(), t.searchAllWorkerTraces(), t.addHint(), t.addIntent(),
 		// steer_work: the human can inject a course-correction instruction into a running

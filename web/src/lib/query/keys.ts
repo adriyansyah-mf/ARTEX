@@ -1,5 +1,6 @@
 export const queryKeys = {
   agents: () => ["agents"] as const,
+  knowledgeEntries: () => ["knowledgeEntries"] as const,
   settings: () => ["settings"] as const,
   noiseStatus: () => ["noiseStatus"] as const,
   mcpServers: () => ["mcpServers"] as const,
