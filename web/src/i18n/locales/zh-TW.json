@@ -3128,5 +3128,18 @@
   "{count} users, {enabled} enabled": "{count} 位使用者，{enabled} 位已啟用",
   "User": "使用者",
   "Last sign-in": "最近登入",
-  "You are changing the password of {username}. Enter the current password to verify; all your sessions are signed out and you sign in again with the new password.": "你正在變更 {username} 的密碼。請輸入目前的密碼進行驗證；你的所有工作階段都會被登出，需以新密碼重新登入。"
+  "You are changing the password of {username}. Enter the current password to verify; all your sessions are signed out and you sign in again with the new password.": "你正在變更 {username} 的密碼。請輸入目前的密碼進行驗證；你的所有工作階段都會被登出，需以新密碼重新登入。",
+  "Could not start the audit: {error}": "無法啟動稽核：{error}",
+  "Source Audit": "原始碼稽核",
+  "White-box review of a repository or uploaded source code by an agent with the codeaudit skill.": "由具備 codeaudit 技能的代理對儲存庫或上傳的原始碼進行白箱審查。",
+  "New source audit": "新增原始碼稽核",
+  "The agent clones or unpacks the code in its sandbox and does not run it unless you ask.": "代理在其沙箱中複製或解壓縮程式碼，除非你要求，否則不會執行它。",
+  "Repository URL": "儲存庫 URL",
+  "Branch or tag (optional)": "分支或標籤（選填）",
+  "Choose files (a .zip or .tar.gz works)": "選擇檔案（支援 .zip 或 .tar.gz）",
+  "Focus (optional)": "重點（選填）",
+  "For example: authentication, file upload handlers, the /api/admin routes": "例如：身分驗證、檔案上傳處理、/api/admin 路由",
+  "Start audit": "開始稽核",
+  "Previous audits": "先前的稽核",
+  "No source audits yet.": "尚無原始碼稽核。"
 }

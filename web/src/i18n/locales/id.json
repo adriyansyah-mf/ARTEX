@@ -3128,5 +3128,18 @@
   "{count} users, {enabled} enabled": "{count} user, {enabled} aktif",
   "User": "User",
   "Last sign-in": "Terakhir masuk",
-  "You are changing the password of {username}. Enter the current password to verify; all your sessions are signed out and you sign in again with the new password.": "Anda sedang mengubah password {username}. Masukkan password saat ini untuk verifikasi; semua sesi Anda akan dikeluarkan dan Anda masuk lagi dengan password baru."
+  "You are changing the password of {username}. Enter the current password to verify; all your sessions are signed out and you sign in again with the new password.": "Anda sedang mengubah password {username}. Masukkan password saat ini untuk verifikasi; semua sesi Anda akan dikeluarkan dan Anda masuk lagi dengan password baru.",
+  "Could not start the audit: {error}": "Tidak dapat memulai audit: {error}",
+  "Source Audit": "Audit Kode Sumber",
+  "White-box review of a repository or uploaded source code by an agent with the codeaudit skill.": "Tinjauan white-box atas repositori atau kode sumber yang diunggah oleh agen dengan skill codeaudit.",
+  "New source audit": "Audit kode sumber baru",
+  "The agent clones or unpacks the code in its sandbox and does not run it unless you ask.": "Agen meng-clone atau mengekstrak kode di sandbox-nya dan tidak menjalankannya kecuali Anda minta.",
+  "Repository URL": "URL repositori",
+  "Branch or tag (optional)": "Branch atau tag (opsional)",
+  "Choose files (a .zip or .tar.gz works)": "Pilih file (.zip atau .tar.gz bisa)",
+  "Focus (optional)": "Fokus (opsional)",
+  "For example: authentication, file upload handlers, the /api/admin routes": "Contoh: autentikasi, handler unggah file, rute /api/admin",
+  "Start audit": "Mulai audit",
+  "Previous audits": "Audit sebelumnya",
+  "No source audits yet.": "Belum ada audit kode sumber."
 }

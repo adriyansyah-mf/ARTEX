@@ -3128,5 +3128,18 @@
   "{count} users, {enabled} enabled": "{count} 个用户，{enabled} 个已启用",
   "User": "用户",
   "Last sign-in": "最近登录",
-  "You are changing the password of {username}. Enter the current password to verify; all your sessions are signed out and you sign in again with the new password.": "你正在更改 {username} 的密码。请输入当前密码进行验证；你的所有会话都会被登出，需要用新密码重新登录。"
+  "You are changing the password of {username}. Enter the current password to verify; all your sessions are signed out and you sign in again with the new password.": "你正在更改 {username} 的密码。请输入当前密码进行验证；你的所有会话都会被登出，需要用新密码重新登录。",
+  "Could not start the audit: {error}": "无法启动审计：{error}",
+  "Source Audit": "源码审计",
+  "White-box review of a repository or uploaded source code by an agent with the codeaudit skill.": "由具备 codeaudit 技能的智能体对仓库或上传的源代码进行白盒审查。",
+  "New source audit": "新建源码审计",
+  "The agent clones or unpacks the code in its sandbox and does not run it unless you ask.": "智能体在其沙箱中克隆或解压代码，除非你要求，否则不会运行它。",
+  "Repository URL": "仓库 URL",
+  "Branch or tag (optional)": "分支或标签（可选）",
+  "Choose files (a .zip or .tar.gz works)": "选择文件（支持 .zip 或 .tar.gz）",
+  "Focus (optional)": "重点（可选）",
+  "For example: authentication, file upload handlers, the /api/admin routes": "例如：身份验证、文件上传处理、/api/admin 路由",
+  "Start audit": "开始审计",
+  "Previous audits": "历史审计",
+  "No source audits yet.": "暂无源码审计。"
 }

@@ -3128,5 +3128,18 @@
   "{count} users, {enabled} enabled": "{count} người dùng, {enabled} đang bật",
   "User": "Người dùng",
   "Last sign-in": "Lần đăng nhập cuối",
-  "You are changing the password of {username}. Enter the current password to verify; all your sessions are signed out and you sign in again with the new password.": "Bạn đang đổi mật khẩu của {username}. Nhập mật khẩu hiện tại để xác minh; mọi phiên của bạn sẽ bị đăng xuất và bạn đăng nhập lại bằng mật khẩu mới."
+  "You are changing the password of {username}. Enter the current password to verify; all your sessions are signed out and you sign in again with the new password.": "Bạn đang đổi mật khẩu của {username}. Nhập mật khẩu hiện tại để xác minh; mọi phiên của bạn sẽ bị đăng xuất và bạn đăng nhập lại bằng mật khẩu mới.",
+  "Could not start the audit: {error}": "Không thể bắt đầu kiểm tra: {error}",
+  "Source Audit": "Kiểm tra mã nguồn",
+  "White-box review of a repository or uploaded source code by an agent with the codeaudit skill.": "Rà soát hộp trắng một kho mã hoặc mã nguồn tải lên, do agent có skill codeaudit thực hiện.",
+  "New source audit": "Kiểm tra mã nguồn mới",
+  "The agent clones or unpacks the code in its sandbox and does not run it unless you ask.": "Agent clone hoặc giải nén mã trong sandbox và không chạy nó trừ khi bạn yêu cầu.",
+  "Repository URL": "URL kho mã",
+  "Branch or tag (optional)": "Nhánh hoặc tag (tùy chọn)",
+  "Choose files (a .zip or .tar.gz works)": "Chọn tệp (.zip hoặc .tar.gz đều được)",
+  "Focus (optional)": "Trọng tâm (tùy chọn)",
+  "For example: authentication, file upload handlers, the /api/admin routes": "Ví dụ: xác thực, xử lý tải tệp, các route /api/admin",
+  "Start audit": "Bắt đầu kiểm tra",
+  "Previous audits": "Các lần kiểm tra trước",
+  "No source audits yet.": "Chưa có lần kiểm tra mã nguồn nào."
 }

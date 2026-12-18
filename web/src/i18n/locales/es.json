@@ -3128,5 +3128,18 @@
   "{count} users, {enabled} enabled": "{count} usuarios, {enabled} activos",
   "User": "Usuario",
   "Last sign-in": "Último inicio de sesión",
-  "You are changing the password of {username}. Enter the current password to verify; all your sessions are signed out and you sign in again with the new password.": "Estás cambiando la contraseña de {username}. Introduce la contraseña actual para verificar; se cierran todas tus sesiones y vuelves a entrar con la nueva contraseña."
+  "You are changing the password of {username}. Enter the current password to verify; all your sessions are signed out and you sign in again with the new password.": "Estás cambiando la contraseña de {username}. Introduce la contraseña actual para verificar; se cierran todas tus sesiones y vuelves a entrar con la nueva contraseña.",
+  "Could not start the audit: {error}": "No se pudo iniciar la auditoría: {error}",
+  "Source Audit": "Auditoría de código",
+  "White-box review of a repository or uploaded source code by an agent with the codeaudit skill.": "Revisión de caja blanca de un repositorio o código subido, hecha por un agente con la skill codeaudit.",
+  "New source audit": "Nueva auditoría de código",
+  "The agent clones or unpacks the code in its sandbox and does not run it unless you ask.": "El agente clona o descomprime el código en su sandbox y no lo ejecuta salvo que lo pidas.",
+  "Repository URL": "URL del repositorio",
+  "Branch or tag (optional)": "Rama o etiqueta (opcional)",
+  "Choose files (a .zip or .tar.gz works)": "Elegir archivos (sirve un .zip o .tar.gz)",
+  "Focus (optional)": "Enfoque (opcional)",
+  "For example: authentication, file upload handlers, the /api/admin routes": "Por ejemplo: autenticación, subida de archivos, las rutas /api/admin",
+  "Start audit": "Iniciar auditoría",
+  "Previous audits": "Auditorías anteriores",
+  "No source audits yet.": "Aún no hay auditorías de código."
 }
