@@ -101,14 +101,14 @@ func (c *apiClient) do(ctx context.Context, method, path string, body any) (stri
 		truncated = true
 	}
 	if resp.StatusCode >= 300 && resp.StatusCode < 400 {
-		return "", fmt.Errorf("ARTEX server returned redirect HTTP %d (redirects are refused to protect credentials)", resp.StatusCode)
+		return "", fmt.Errorf("KETEX server returned redirect HTTP %d (redirects are refused to protect credentials)", resp.StatusCode)
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		snippet := strings.TrimSpace(c.sanitizeErr(string(raw)))
 		if len(snippet) > 512 {
 			snippet = snippet[:512] + "..."
 		}
-		return "", fmt.Errorf("ARTEX API HTTP %d: %s", resp.StatusCode, snippet)
+		return "", fmt.Errorf("KETEX API HTTP %d: %s", resp.StatusCode, snippet)
 	}
 	out := string(raw)
 	if truncated {
@@ -178,25 +178,25 @@ func newMCPServer(client *apiClient) *mcpServer {
 		tools: []mcpTool{
 			{
 				Name:        "artex_health",
-				Description: "Check ARTEX server health, version, and build commit.",
+				Description: "Check KETEX server health, version, and build commit.",
 				InputSchema: obj(map[string]any{}),
 				Annotations: ro,
 			},
 			{
 				Name:        "artex_list_tasks",
-				Description: "List ARTEX penetration testing tasks and the active task ID.",
+				Description: "List KETEX penetration testing tasks and the active task ID.",
 				InputSchema: obj(map[string]any{}),
 				Annotations: ro,
 			},
 			{
 				Name:        "artex_get_task",
-				Description: "Get detailed metadata and status for a single ARTEX task.",
+				Description: "Get detailed metadata and status for a single KETEX task.",
 				InputSchema: obj(map[string]any{"task_id": str("numeric task ID")}, "task_id"),
 				Annotations: ro,
 			},
 			{
 				Name:        "artex_create_task",
-				Description: "Create a new ARTEX task with a target description, goal, and optional task_mode ('goal' or 'coverage') and coverage_profile ('web_api', 'auth_access', 'recon_surface').",
+				Description: "Create a new KETEX task with a target description, goal, and optional task_mode ('goal' or 'coverage') and coverage_profile ('web_api', 'auth_access', 'recon_surface').",
 				InputSchema: obj(map[string]any{
 					"name":             str("optional display name for the task"),
 					"description":      str("target scope, context, and instructions"),

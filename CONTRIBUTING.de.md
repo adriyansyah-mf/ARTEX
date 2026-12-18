@@ -1,4 +1,4 @@
-# Zu ARTEX beitragen
+# Zu KETEX beitragen
 
 [English](CONTRIBUTING.md)
 
@@ -66,4 +66,4 @@ Digest an, damit sich die Änderung nachvollziehen lässt.
 
 ## Sicherheit
 
-- Eröffne für eine Sicherheitslücke in ARTEX selbst kein öffentliches Issue. Folge der [Anleitung zur vertraulichen Meldung](SECURITY.md#reporting-a-vulnerability).
+- Eröffne für eine Sicherheitslücke in KETEX selbst kein öffentliches Issue. Folge der [Anleitung zur vertraulichen Meldung](SECURITY.md#reporting-a-vulnerability).

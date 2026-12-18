@@ -30,7 +30,7 @@ import (
 const Redacted = "[redacted]"
 
 // CodeOmitted replaces a dropped code block.
-const CodeOmitted = "[code block omitted, open ARTEX to see it]"
+const CodeOmitted = "[code block omitted, open KETEX to see it]"
 
 const secretKey = `[a-z0-9_.-]*(?:password|passwd|passphrase|pwd|secret|token|api[_-]?key|apikey|access[_-]?key|private[_-]?key|client[_-]?secret|credential|sessid|session[_-]?id|auth)[a-z0-9_.-]*`
 
