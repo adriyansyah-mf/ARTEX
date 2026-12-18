@@ -2,6 +2,7 @@ export const queryKeys = {
   agents: () => ["agents"] as const,
   knowledgeEntries: () => ["knowledgeEntries"] as const,
   datasets: () => ["datasets"] as const,
+  users: () => ["users"] as const,
   datasetEntries: (q: string, datasetId: number, status: string, author: string, page: number) =>
     ["datasetEntries", q, datasetId, status, author, page] as const,
   vulnIntelStatus: () => ["vulnIntelStatus"] as const,

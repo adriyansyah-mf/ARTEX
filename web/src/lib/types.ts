@@ -2257,3 +2257,18 @@ export interface DatasetUploadResult {
   duplicates: number;
   skipped: number;
 }
+
+// Users (System > Users): one team with shared data and equal rights.
+export interface AppUser {
+  id: number;
+  username: string;
+  display_name: string;
+  source: string;
+  is_break_glass: boolean;
+  disabled_at?: string;
+  created_at: string;
+  updated_at: string;
+  last_login_at?: string;
+  has_password: boolean;
+  self: boolean;
+}
