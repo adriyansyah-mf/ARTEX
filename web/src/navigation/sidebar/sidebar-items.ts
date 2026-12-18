@@ -8,6 +8,7 @@ import {
   Bug,
   ClipboardList,
   Database,
+  Users,
   Flame,
   FolderOpen,
   FolderSync,
@@ -125,6 +126,7 @@ export const sidebarItems: NavGroup[] = [
     id: 6,
     label: t("Administration"),
     items: [
+      { id: "users", title: t("Users"), url: "/system/users", icon: Users },
       { id: "notify", title: t("Notifications"), url: "/system/notify", icon: BellRing },
       { id: "chat-bridge", title: t("Chat bot"), url: "/system/chat-bridge", icon: Send },
       { id: "logs", title: t("Logs"), url: "/system/logs", icon: ScrollText },

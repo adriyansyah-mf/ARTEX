@@ -1103,19 +1103,27 @@ func (s *Server) authChangePassword(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 500, "Password encryption failed")
 		return
 	}
-	// Hash and version commit together, and every session of the user is
-	// revoked in the same transaction. The version is shared by all users, so
-	// this signs out every user, as before users existed. A failed write
-	// returns 500 and leaves the previous session valid. This response has no
-	// replacement token.
-	version, err := pg.RotatePassword(u.ID, string(newHash), s.passwordVersionKey())
-	if err != nil {
+	// Every session of the user is revoked in the same transaction as the
+	// hash. Only the break-glass account also bumps the shared version: it
+	// may hold tokens from before session rows, which have no row to revoke,
+	// and the bump signs every user out. Any other user's tokens all have
+	// rows, so only that user is signed out. A failed write returns 500 and
+	// leaves the previous session valid. This response has no replacement
+	// token.
+	if u.IsBreakGlass {
+		version, err := pg.RotatePassword(u.ID, string(newHash), s.passwordVersionKey())
+		if err != nil {
+			log.Printf("[auth] saving the password failed: %v", err)
+			writeErr(w, 500, "Save failed")
+			return
+		}
+		s.applyPasswordVersion(version)
+	} else if err := pg.ResetUserPassword(u.ID, string(newHash)); err != nil {
 		log.Printf("[auth] saving the password failed: %v", err)
 		writeErr(w, 500, "Save failed")
 		return
 	}
 	s.passwordChangeReset(r)
-	s.applyPasswordVersion(version)
 	s.sessCache.revokedAll()
 	writeJSON(w, 200, map[string]any{"ok": true})
 }

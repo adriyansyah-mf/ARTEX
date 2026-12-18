@@ -6,7 +6,7 @@ export type ModelPreset = {
   name: string;
   id: string;
   format: "anthropic" | "openai-responses" | "compatible";
-  // ARTEX stores decimal thousands and supports up to 1M tokens.
+  // KETEX stores decimal thousands and supports up to 1M tokens.
   contextK: number;
   maxOutput?: number;
   deprecated?: boolean;

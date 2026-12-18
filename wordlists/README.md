@@ -1,4 +1,4 @@
-# ARTEX bundled ffuf wordlists
+# KETEX bundled ffuf wordlists
 
 Small, curated, offline-first wordlists so `ffuf` works out of the box in every
 deployment (Docker image, release zip, local checkout) without downloading
@@ -16,15 +16,15 @@ When running locally (no Docker), the same files are at `./wordlists/`.
 
 ## Image footprint and licenses
 
-The 4 bundled wordlists are curated in-house for ARTEX (not redistributed
-third-party files) and are licensed under **AGPL-3.0** (same as ARTEX):
+The 4 bundled wordlists are curated in-house for KETEX (not redistributed
+third-party files) and are licensed under **AGPL-3.0** (same as KETEX):
 
 | File | Entries | Size (bytes) | License | Source |
 |---|---:|---:|---|---|
-| `common.txt` | 391 | 3,091 | AGPL-3.0 | ARTEX curated |
-| `api.txt` | 964 | 10,121 | AGPL-3.0 | ARTEX curated |
-| `subdomains.txt` | 453 | 3,160 | AGPL-3.0 | ARTEX curated |
-| `params.txt` | 949 | 9,641 | AGPL-3.0 | ARTEX curated |
+| `common.txt` | 391 | 3,091 | AGPL-3.0 | KETEX curated |
+| `api.txt` | 964 | 10,121 | AGPL-3.0 | KETEX curated |
+| `subdomains.txt` | 453 | 3,160 | AGPL-3.0 | KETEX curated |
+| `params.txt` | 949 | 9,641 | AGPL-3.0 | KETEX curated |
 | **Wordlists subtotal** | **2,757** | **26,013** | | |
 
 The list files hold entries only, with no comment header: ffuf reads every line,
