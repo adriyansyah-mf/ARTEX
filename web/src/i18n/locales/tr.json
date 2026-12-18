@@ -3131,9 +3131,7 @@
   "You are changing the password of {username}. Enter the current password to verify; all your sessions are signed out and you sign in again with the new password.": "{username} kullanıcısının parolasını değiştiriyorsunuz. Doğrulamak için mevcut parolayı girin; tüm oturumlarınız kapatılır ve yeni parolayla yeniden giriş yaparsınız.",
   "Could not start the audit: {error}": "Denetim başlatılamadı: {error}",
   "Source Audit": "Kaynak Kod Denetimi",
-  "White-box review of a repository or uploaded source code by an agent with the codeaudit skill.": "codeaudit becerisine sahip bir ajanın bir depoyu veya yüklenen kaynak kodu beyaz kutu incelemesi.",
   "New source audit": "Yeni kaynak kod denetimi",
-  "The agent clones or unpacks the code in its sandbox and does not run it unless you ask.": "Ajan kodu kendi sandbox'ında klonlar veya açar ve siz istemedikçe çalıştırmaz.",
   "Repository URL": "Depo URL'si",
   "Branch or tag (optional)": "Dal veya etiket (isteğe bağlı)",
   "Choose files (a .zip or .tar.gz works)": "Dosya seçin (.zip veya .tar.gz olur)",
@@ -3141,5 +3139,8 @@
   "For example: authentication, file upload handlers, the /api/admin routes": "Örneğin: kimlik doğrulama, dosya yükleme işleyicileri, /api/admin rotaları",
   "Start audit": "Denetimi başlat",
   "Previous audits": "Önceki denetimler",
-  "No source audits yet.": "Henüz kaynak kod denetimi yok."
+  "No source audits yet.": "Henüz kaynak kod denetimi yok.",
+  "Autonomous white-box review of a repository or uploaded source code. It runs as a task: the planner splits the work and the workers audit in parallel.": "Bir deponun veya yüklenen kaynak kodun otonom beyaz kutu incelemesi. Görev olarak çalışır: planlayıcı işi böler, worker'lar paralel denetler.",
+  "The agents clone or unpack the code in the sandbox and do not run it or touch any host.": "Ajanlar kodu sandbox içinde klonlar veya açar; çalıştırmaz ve hiçbir ana makineye dokunmaz.",
+  "Time limit in minutes (optional)": "Dakika cinsinden süre sınırı (isteğe bağlı)"
 }

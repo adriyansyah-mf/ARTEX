@@ -6,16 +6,16 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { useQuery } from "@tanstack/react-query";
-import { Bot, FileCode2, GitBranch, Loader2Icon, PaperclipIcon, PlayIcon, XIcon } from "lucide-react";
+import { FileCode2, GitBranch, Loader2Icon, PaperclipIcon, PlayIcon, XIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { ReadErrorNotice } from "@/components/read-error-notice";
+import { TaskLLMProfileChain } from "@/components/task-llm-profile-chain";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { t } from "@/i18n";
@@ -24,9 +24,7 @@ import { formatShortDateTime } from "@/lib/format";
 import { queryKeys } from "@/lib/query/keys";
 import type { ChatAttachment } from "@/lib/types";
 
-// The preset white-box reviewer (agent/preset_agents.go); it carries the codeaudit skill.
-const DEFAULT_AGENT = "code_reviewer";
-// Conversations started here are titled with this prefix so the list below can find them.
+// Tasks started here are named with this prefix so the list below can find them.
 const TITLE_PREFIX = "Source audit: ";
 
 type SourceMode = "repo" | "upload";
@@ -52,63 +50,94 @@ function repoName(raw: string): string {
   return v.split(/[/:]/).pop() || v;
 }
 
-// auditBrief is the first message the agent receives. It is written in English
-// because the agent prompts are English; the operator sees it in the chat.
-function auditBrief(mode: SourceMode, repo: string, ref: string, focus: string, files: ChatAttachment[]): string {
-  const lines = ["Run a white-box source audit. Load the codeaudit skill with the Skill tool and follow it."];
+function newDraftId(): string {
+  // crypto.randomUUID only exists in secure contexts; the panel is often reached over plain http.
+  return globalThis.crypto?.randomUUID?.() ?? `d${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+}
+
+// The task description and goal are what the planner, main agent and workers read.
+// They are English because the agent prompts are English; the operator sees them on the task.
+function auditDescription(mode: SourceMode, repo: string, ref: string, focus: string, files: ChatAttachment[]): string {
+  const lines = ["White-box source code audit. The scope is the source code below only: there are no live targets."];
   if (mode === "repo") {
-    lines.push(`Source: clone ${repo.trim()} with git clone --depth 1${ref.trim() ? ` --branch ${ref.trim()}` : ""}.`);
+    lines.push(
+      `Source: the git repository ${repo.trim()}${ref.trim() ? ` (branch or tag ${ref.trim()})` : ""}. Clone it with git clone --depth 1${ref.trim() ? ` --branch ${ref.trim()}` : ""} into the task workspace once and share that checkout.`,
+    );
   } else {
-    lines.push(`Source: the attached files (${files.map((f) => f.name).join(", ")}). Extract archives first.`);
+    lines.push("Source: these uploaded files (extract archives first):");
+    for (const f of files) lines.push(`- ${f.abs ?? f.path}`);
   }
   if (focus.trim()) lines.push(`Focus: ${focus.trim()}`);
-  lines.push("Do not run the reviewed code, its build scripts or install hooks unless I ask.");
+  lines.push(
+    "Do not scan, probe or attack any host, and do not run the reviewed code, its build scripts or install hooks.",
+  );
   return lines.join("\n");
 }
 
+const AUDIT_GOAL =
+  "Find exploitable vulnerabilities in the source code. Load the codeaudit skill with the Skill tool and follow it " +
+  "(gsc-sast for a static-analysis pass, third-party-code-review before touching any dependency code). Split the " +
+  "work by component or vulnerability class. Record each confirmed issue as a finding with the file and line, the " +
+  "data flow from the untrusted source to the sink, and why it is exploitable. Drop issues you cannot trace end to end.";
+
+const STATUS_VARIANT: Record<string, "default" | "secondary" | "outline" | "destructive"> = {
+  running: "default",
+  queued: "secondary",
+  paused: "outline",
+  failed: "destructive",
+  timeout: "destructive",
+};
+
 export default function SourceAuditPage() {
   const router = useRouter();
-  const agentsQuery = useQuery({ queryKey: queryKeys.agents(), queryFn: api.agents });
-  const convQuery = useQuery({ queryKey: ["conversations", "source-audit"], queryFn: api.conversations });
+  const profilesQuery = useQuery({ queryKey: queryKeys.llmProfiles(), queryFn: api.llmProfiles });
+  const tasksQuery = useQuery({
+    queryKey: ["tasks", "source-audit"],
+    queryFn: () => api.tasks(),
+    refetchInterval: 15000,
+  });
 
-  const agents = agentsQuery.data ?? [];
-  const [agentKey, setAgentKey] = React.useState("");
   const [mode, setMode] = React.useState<SourceMode>("repo");
   const [repo, setRepo] = React.useState("");
   const [ref, setRef] = React.useState("");
   const [focus, setFocus] = React.useState("");
   const [files, setFiles] = React.useState<File[]>([]);
+  const [profileIds, setProfileIds] = React.useState<string[]>([]);
+  const [rotate, setRotate] = React.useState(false);
+  const [timeoutMin, setTimeoutMin] = React.useState("");
   const [starting, setStarting] = React.useState(false);
   const fileInput = React.useRef<HTMLInputElement>(null);
 
-  // Default to the code reviewer once the agent list arrives (it may have been deleted).
-  React.useEffect(() => {
-    if (agentKey || agents.length === 0) return;
-    setAgentKey(agents.some((a) => a.key === DEFAULT_AGENT) ? DEFAULT_AGENT : agents[0].key);
-  }, [agents, agentKey]);
-
-  const audits = (convQuery.data ?? [])
-    .filter((c) => c.title.startsWith(TITLE_PREFIX))
-    .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+  const audits = (tasksQuery.data?.tasks ?? [])
+    .filter((task) => (task.name ?? "").startsWith(TITLE_PREFIX))
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
 
   const sourceOk = mode === "repo" ? validRepo(repo) : files.length > 0;
-  const canStart = !!agentKey && sourceOk && !starting;
+  const canStart = sourceOk && !starting;
 
   async function start() {
     if (!canStart) return;
     setStarting(true);
     try {
       let name = repoName(repo);
-      if (mode === "upload") name = files.length === 1 ? files[0].name : `${files.length} files`;
-      const conv = await api.createConversation(agentKey, `${TITLE_PREFIX}${name}`);
       let attachments: ChatAttachment[] = [];
-      if (mode === "upload") attachments = (await api.chatUpload("session", `conv-${conv.id}`, files)).attachments;
-      await api.sendConversationMessage(
-        conv.id,
-        auditBrief(mode, repo, ref, focus, attachments),
-        attachments.length ? attachments : undefined,
-      );
-      router.push(`/chat?c=${conv.id}`);
+      if (mode === "upload") {
+        name = files.length === 1 ? files[0].name : `${files.length} files`;
+        attachments = (await api.chatUpload("staging", newDraftId(), files)).attachments;
+      }
+      const task = await api.createTask({
+        name: `${TITLE_PREFIX}${name}`,
+        description: auditDescription(mode, repo, ref, focus, attachments),
+        goal: AUDIT_GOAL,
+        llmProfileIds: profileIds.map(Number),
+        llmRotate: rotate,
+        timeoutSeconds: Math.max(0, Math.floor(Number(timeoutMin) || 0)) * 60,
+        // No network assets: coverage and the target gate have nothing to act on.
+        coverageEnabled: false,
+        targetGate: false,
+        turbo: false,
+      });
+      router.push(`/function/tasks/detail?id=${encodeURIComponent(task.id)}`);
     } catch (e) {
       toast.error(t("Could not start the audit: {error}", { error: (e as Error).message }));
       setStarting(false);
@@ -123,7 +152,9 @@ export default function SourceAuditPage() {
           {t("Source Audit")}
         </h1>
         <p className="text-muted-foreground text-sm">
-          {t("White-box review of a repository or uploaded source code by an agent with the codeaudit skill.")}
+          {t(
+            "Autonomous white-box review of a repository or uploaded source code. It runs as a task: the planner splits the work and the workers audit in parallel.",
+          )}
         </p>
       </div>
 
@@ -131,34 +162,10 @@ export default function SourceAuditPage() {
         <CardHeader>
           <CardTitle>{t("New source audit")}</CardTitle>
           <CardDescription>
-            {t("The agent clones or unpacks the code in its sandbox and does not run it unless you ask.")}
+            {t("The agents clone or unpack the code in the sandbox and do not run it or touch any host.")}
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          {agentsQuery.error && (
-            <ReadErrorNotice error={agentsQuery.error} onRetry={() => void agentsQuery.refetch()} />
-          )}
-          <div className="flex flex-col gap-2">
-            <Label>{t("Agent")}</Label>
-            <Select value={agentKey} onValueChange={setAgentKey}>
-              <SelectTrigger className="w-full sm:w-72">
-                <SelectValue placeholder={t("Select an agent…")} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  {agents.map((a) => (
-                    <SelectItem key={a.key} value={a.key}>
-                      <span className="flex items-center gap-2">
-                        <Bot className="size-3.5" />
-                        {a.name}
-                      </span>
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </div>
-
           <ToggleGroup
             type="single"
             variant="outline"
@@ -240,6 +247,34 @@ export default function SourceAuditPage() {
             />
           </div>
 
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="sa-llm">{t("LLM config chain")}</Label>
+            {profilesQuery.error && (
+              <ReadErrorNotice error={profilesQuery.error} onRetry={() => void profilesQuery.refetch()} />
+            )}
+            <TaskLLMProfileChain
+              profiles={profilesQuery.data ?? []}
+              value={profileIds}
+              onValueChange={setProfileIds}
+              rotate={rotate}
+              onRotateChange={setRotate}
+              inputId="sa-llm"
+            />
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="sa-timeout">{t("Time limit in minutes (optional)")}</Label>
+            <Input
+              id="sa-timeout"
+              type="number"
+              min={0}
+              className="w-full sm:w-40"
+              value={timeoutMin}
+              onChange={(e) => setTimeoutMin(e.target.value)}
+              placeholder="0"
+            />
+          </div>
+
           <Button className="w-fit" disabled={!canStart} onClick={start}>
             {starting ? <Loader2Icon className="size-4 animate-spin" /> : <PlayIcon className="size-4" />}
             {t("Start audit")}
@@ -252,19 +287,22 @@ export default function SourceAuditPage() {
           <CardTitle>{t("Previous audits")}</CardTitle>
         </CardHeader>
         <CardContent>
-          {convQuery.error && <ReadErrorNotice error={convQuery.error} onRetry={() => void convQuery.refetch()} />}
+          {tasksQuery.error && <ReadErrorNotice error={tasksQuery.error} onRetry={() => void tasksQuery.refetch()} />}
           {audits.length === 0 ? (
             <p className="text-muted-foreground text-sm">{t("No source audits yet.")}</p>
           ) : (
             <ul className="divide-y">
-              {audits.map((c) => (
-                <li key={c.id} className="flex items-center justify-between gap-3 py-2">
-                  <Link href={`/chat?c=${c.id}`} className="min-w-0 truncate font-medium text-sm hover:underline">
-                    {c.title.slice(TITLE_PREFIX.length)}
+              {audits.map((task) => (
+                <li key={task.id} className="flex items-center justify-between gap-3 py-2">
+                  <Link
+                    href={`/function/tasks/detail?id=${encodeURIComponent(task.id)}`}
+                    className="min-w-0 truncate font-medium text-sm hover:underline"
+                  >
+                    {(task.name ?? "").slice(TITLE_PREFIX.length)}
                   </Link>
                   <span className="flex shrink-0 items-center gap-2 text-muted-foreground text-xs">
-                    {c.running && <Badge variant="outline">{t("Running")}</Badge>}
-                    {formatShortDateTime(c.updated_at)}
+                    <Badge variant={STATUS_VARIANT[task.status] ?? "outline"}>{task.status}</Badge>
+                    {formatShortDateTime(task.created_at)}
                   </span>
                 </li>
               ))}

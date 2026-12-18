@@ -27,8 +27,18 @@ func (s *Server) seedPresetAgents() {
 			}
 		}
 	}
+	// Source Audit runs as an ordinary task, so the task engine's own agents need
+	// the white-box skills too. Same insert-if-absent rule: a toggle-off is kept.
+	for _, key := range []string{"worker", "mainagent"} {
+		if err := pg.SeedAgentSkills(key, sourceAuditSkills); err != nil {
+			log.Printf("[agents] %s source-audit skills: %v", key, err)
+		}
+	}
 	s.backfillPresetDatasetTools()
 }
+
+// sourceAuditSkills are the skills a Source Audit task's workers load.
+var sourceAuditSkills = []string{"codeaudit", "third-party-code-review", "gsc-sast"}
 
 // backfillPresetDatasetTools binds dataset_search and dataset_write, added in a
 // later release, to the preset agents seeded before them. It runs once; an

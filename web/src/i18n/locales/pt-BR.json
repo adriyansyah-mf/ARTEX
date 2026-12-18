@@ -3131,9 +3131,7 @@
   "You are changing the password of {username}. Enter the current password to verify; all your sessions are signed out and you sign in again with the new password.": "Você está alterando a senha de {username}. Digite a senha atual para verificar; todas as suas sessões são encerradas e você entra novamente com a nova senha.",
   "Could not start the audit: {error}": "Não foi possível iniciar a auditoria: {error}",
   "Source Audit": "Auditoria de código",
-  "White-box review of a repository or uploaded source code by an agent with the codeaudit skill.": "Revisão caixa-branca de um repositório ou código enviado, feita por um agente com a skill codeaudit.",
   "New source audit": "Nova auditoria de código",
-  "The agent clones or unpacks the code in its sandbox and does not run it unless you ask.": "O agente clona ou descompacta o código no sandbox e não o executa a menos que você peça.",
   "Repository URL": "URL do repositório",
   "Branch or tag (optional)": "Branch ou tag (opcional)",
   "Choose files (a .zip or .tar.gz works)": "Escolher arquivos (.zip ou .tar.gz funciona)",
@@ -3141,5 +3139,8 @@
   "For example: authentication, file upload handlers, the /api/admin routes": "Por exemplo: autenticação, upload de arquivos, as rotas /api/admin",
   "Start audit": "Iniciar auditoria",
   "Previous audits": "Auditorias anteriores",
-  "No source audits yet.": "Nenhuma auditoria de código ainda."
+  "No source audits yet.": "Nenhuma auditoria de código ainda.",
+  "Autonomous white-box review of a repository or uploaded source code. It runs as a task: the planner splits the work and the workers audit in parallel.": "Revisão autônoma de caixa branca de um repositório ou código-fonte enviado. Roda como uma tarefa: o planejador divide o trabalho e os workers auditam em paralelo.",
+  "The agents clone or unpack the code in the sandbox and do not run it or touch any host.": "Os agentes clonam ou descompactam o código no sandbox e não o executam nem tocam em nenhum host.",
+  "Time limit in minutes (optional)": "Limite de tempo em minutos (opcional)"
 }

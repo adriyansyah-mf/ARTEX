@@ -3131,9 +3131,7 @@
   "You are changing the password of {username}. Enter the current password to verify; all your sessions are signed out and you sign in again with the new password.": "你正在更改 {username} 的密码。请输入当前密码进行验证；你的所有会话都会被登出，需要用新密码重新登录。",
   "Could not start the audit: {error}": "无法启动审计：{error}",
   "Source Audit": "源码审计",
-  "White-box review of a repository or uploaded source code by an agent with the codeaudit skill.": "由具备 codeaudit 技能的智能体对仓库或上传的源代码进行白盒审查。",
   "New source audit": "新建源码审计",
-  "The agent clones or unpacks the code in its sandbox and does not run it unless you ask.": "智能体在其沙箱中克隆或解压代码，除非你要求，否则不会运行它。",
   "Repository URL": "仓库 URL",
   "Branch or tag (optional)": "分支或标签（可选）",
   "Choose files (a .zip or .tar.gz works)": "选择文件（支持 .zip 或 .tar.gz）",
@@ -3141,5 +3139,8 @@
   "For example: authentication, file upload handlers, the /api/admin routes": "例如：身份验证、文件上传处理、/api/admin 路由",
   "Start audit": "开始审计",
   "Previous audits": "历史审计",
-  "No source audits yet.": "暂无源码审计。"
+  "No source audits yet.": "暂无源码审计。",
+  "Autonomous white-box review of a repository or uploaded source code. It runs as a task: the planner splits the work and the workers audit in parallel.": "对仓库或上传的源代码进行自主白盒审计。以任务方式运行：规划器拆分工作，worker 并行审计。",
+  "The agents clone or unpack the code in the sandbox and do not run it or touch any host.": "智能体在沙箱中克隆或解压代码，不运行代码，也不接触任何主机。",
+  "Time limit in minutes (optional)": "时间限制（分钟，可选）"
 }

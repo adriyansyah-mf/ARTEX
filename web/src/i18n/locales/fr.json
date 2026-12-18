@@ -3131,9 +3131,7 @@
   "You are changing the password of {username}. Enter the current password to verify; all your sessions are signed out and you sign in again with the new password.": "Vous modifiez le mot de passe de {username}. Saisissez le mot de passe actuel pour vérifier ; toutes vos sessions sont fermées et vous vous reconnectez avec le nouveau mot de passe.",
   "Could not start the audit: {error}": "Impossible de lancer l'audit : {error}",
   "Source Audit": "Audit de code",
-  "White-box review of a repository or uploaded source code by an agent with the codeaudit skill.": "Revue en boîte blanche d'un dépôt ou d'un code envoyé, par un agent doté de la skill codeaudit.",
   "New source audit": "Nouvel audit de code",
-  "The agent clones or unpacks the code in its sandbox and does not run it unless you ask.": "L'agent clone ou décompresse le code dans son sandbox et ne l'exécute pas sauf si vous le demandez.",
   "Repository URL": "URL du dépôt",
   "Branch or tag (optional)": "Branche ou tag (facultatif)",
   "Choose files (a .zip or .tar.gz works)": "Choisir des fichiers (.zip ou .tar.gz accepté)",
@@ -3141,5 +3139,8 @@
   "For example: authentication, file upload handlers, the /api/admin routes": "Par exemple : authentification, envoi de fichiers, les routes /api/admin",
   "Start audit": "Lancer l'audit",
   "Previous audits": "Audits précédents",
-  "No source audits yet.": "Aucun audit de code pour l'instant."
+  "No source audits yet.": "Aucun audit de code pour l'instant.",
+  "Autonomous white-box review of a repository or uploaded source code. It runs as a task: the planner splits the work and the workers audit in parallel.": "Revue boîte blanche autonome d'un dépôt ou d'un code source téléversé. Elle s'exécute comme une tâche : le planificateur répartit le travail et les workers auditent en parallèle.",
+  "The agents clone or unpack the code in the sandbox and do not run it or touch any host.": "Les agents clonent ou décompressent le code dans le sandbox, sans l'exécuter ni toucher aucun hôte.",
+  "Time limit in minutes (optional)": "Limite de temps en minutes (facultatif)"
 }
