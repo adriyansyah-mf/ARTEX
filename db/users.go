@@ -292,8 +292,11 @@ func (d *DB) CreateSession(id string, userID int64, expiresAt time.Time, userAge
 	}
 	s := UserSession{ID: id, UserID: userID, ExpiresAt: expiresAt,
 		UserAgent: cutUTF8(userAgent, SessionUserAgentMax), ClientIP: cutUTF8(clientIP, SessionClientIPMax)}
-	err := d.QueryRow(`INSERT INTO user_sessions (id, user_id, expires_at, user_agent, client_ip)
-SELECT $1, id, $3, $4, $5 FROM users WHERE id=$2 AND disabled_at IS NULL
+	// The user's last_login_at is stamped in the same statement.
+	err := d.QueryRow(`WITH u AS (
+    UPDATE users SET last_login_at=now() WHERE id=$2 AND disabled_at IS NULL RETURNING id)
+INSERT INTO user_sessions (id, user_id, expires_at, user_agent, client_ip)
+SELECT $1, id, $3, $4, $5 FROM u
 RETURNING created_at, expires_at, last_seen_at`, s.ID, s.UserID, s.ExpiresAt, s.UserAgent, s.ClientIP).Scan(
 		&s.CreatedAt, &s.ExpiresAt, &s.LastSeenAt)
 	if errors.Is(err, sql.ErrNoRows) {

@@ -889,6 +889,10 @@ func (s *Server) apiRoutes() *apiMux {
 	s.handle(mux, "POST /api/auth/change-password", perm.Public, s.authChangePassword)
 	s.handle(mux, "POST /api/auth/logout", perm.Public, s.authLogout)
 	s.handle(mux, "GET /api/me", perm.Authenticated, s.me)
+	// Users (one team, shared data, equal rights): list, add, enable/disable, reset passwords.
+	s.handle(mux, "GET /api/users", perm.Authenticated, s.listUsers)
+	s.handle(mux, "POST /api/users", perm.Authenticated, s.createUser)
+	s.handle(mux, "PATCH /api/users/{id}", perm.Authenticated, s.updateUser)
 
 	s.handle(mux, "GET /api/health", perm.Public, s.health)
 	s.handle(mux, "GET /api/ready", perm.Public, s.ready)

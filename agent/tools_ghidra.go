@@ -68,7 +68,7 @@ func (t *ToolSet) DropUnconfiguredGhidraTools(tools []actool.CoreTool) []actool.
 
 func ghidraUnavailable(err error) (actool.Result, error) {
 	if errors.Is(err, ghidra.ErrNotConfigured) {
-		return actool.Errorf("Ghidra is not configured: set ARTEX_GHIDRA_URL to the ghidra-headless-rest sidecar (for example http://ghidra:9090) and restart ARTEX"), nil
+		return actool.Errorf("Ghidra is not configured: set ARTEX_GHIDRA_URL to the ghidra-headless-rest sidecar (for example http://ghidra:9090) and restart KETEX"), nil
 	}
 	return actool.Errorf("Ghidra request failed: " + err.Error()), nil
 }

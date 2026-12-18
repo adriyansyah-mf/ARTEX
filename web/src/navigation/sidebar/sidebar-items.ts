@@ -8,6 +8,7 @@ import {
   Bug,
   ClipboardList,
   Database,
+  FileCode2,
   Flame,
   FolderOpen,
   FolderSync,
@@ -25,6 +26,7 @@ import {
   Sparkles,
   Target,
   Terminal,
+  Users,
   Wrench,
 } from "lucide-react";
 
@@ -83,6 +85,7 @@ export const sidebarItems: NavGroup[] = [
     items: [
       { id: "tasks", title: t("Tasks"), url: "/function/tasks", icon: Target },
       { id: "findings", title: t("Findings"), url: "/function/findings", icon: Bug },
+      { id: "source-audit", title: t("Source Audit"), url: "/function/source-audit", icon: FileCode2 },
       { id: "assets", title: t("Assets"), url: "/function/assets", icon: Network },
       { id: "sync", title: t("Asset Sync"), url: "/function/sync", icon: FolderSync },
       { id: "workspace", title: t("Workspace"), url: "/function/workspace", icon: FolderOpen },
@@ -125,6 +128,7 @@ export const sidebarItems: NavGroup[] = [
     id: 6,
     label: t("Administration"),
     items: [
+      { id: "users", title: t("Users"), url: "/system/users", icon: Users },
       { id: "notify", title: t("Notifications"), url: "/system/notify", icon: BellRing },
       { id: "chat-bridge", title: t("Chat bot"), url: "/system/chat-bridge", icon: Send },
       { id: "logs", title: t("Logs"), url: "/system/logs", icon: ScrollText },

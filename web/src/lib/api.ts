@@ -66,6 +66,7 @@ import type {
   JudgeConfig,
   JudgeUsage,
   KEVSearchPage,
+  AppUser,
   DatasetEntry,
   DatasetEntryInput,
   DatasetEntryPage,
@@ -216,7 +217,7 @@ export async function http<T>(path: string, init?: RequestInit): Promise<T> {
 // a reusable session token never becomes part of the URL.
 // mockReport returns a canned Markdown report for the demo.
 function mockReport(_task?: string): string {
-  return `# ARTEX Penetration Test Report — Acme Corp
+  return `# KETEX Penetration Test Report — Acme Corp
 
 ## Overview
 - Scope: acme.com (incl. www / admin / api / shop / vpn subdomains)
@@ -1479,6 +1480,15 @@ export const api = {
   updateKnowledgeEntry: (id: number, input: Partial<KnowledgeEntryInput>) =>
     patch<KnowledgeEntry>(`/knowledge-base/${id}`, input),
   deleteKnowledgeEntry: (id: number) => del<{ deleted: number }>(`/knowledge-base/${id}`),
+
+  // ---- users (one team, shared data, equal rights) ----
+  users: () => get<{ users: AppUser[] }>("/users").then((r) => arr(r.users)),
+  createUser: (input: { username: string; display_name: string; password: string; current_password: string }) =>
+    post<AppUser>("/users", input),
+  updateUser: (
+    id: number,
+    input: { display_name?: string; disabled?: boolean; password?: string; current_password?: string },
+  ) => patch<AppUser>(`/users/${id}`, input),
 
   // ---- security datasets (read by dataset_search, agent lessons via dataset_write) ----
   datasets: () =>

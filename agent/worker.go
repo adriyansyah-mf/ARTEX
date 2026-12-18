@@ -43,7 +43,7 @@ import (
 // go through the local Proxy, nor into the traffic recording.
 // KeenableSearchTitle is the X-Keenable-Title value ARTEX sends. Fixed in v1:
 // the title identifies the calling application to the provider.
-const KeenableSearchTitle = "ARTEX"
+const KeenableSearchTitle = "KETEX"
 
 type WebSearchOpts struct {
 	Enabled     bool

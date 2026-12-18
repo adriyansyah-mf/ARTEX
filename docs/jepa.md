@@ -2,7 +2,7 @@
 
 `artex-jepa` is an optional control-plane sidecar that holds a small predictive "world model" (a JEPA-style network in PyTorch). For a task, the panel sends it secret-free canonical descriptions of the HTTP exchanges its recording proxy captured, and receives numbers back: how surprising an answer was, how uncertain the model was, how likely a request is to change nothing or to be refused. It is a scorer only.
 
-This is an optional service, and it is off by default. Without it ARTEX runs exactly as before: with `ARTEX_JEPA_MODE` unset or `off` the panel never calls the service.
+This is an optional service, and it is off by default. Without it KETEX runs exactly as before: with `ARTEX_JEPA_MODE` unset or `off` the panel never calls the service.
 
 **The model starts untrained.** Without a checkpoint the service answers "untrained" with neutral zeros and the panel acts on nothing. A fresh install does nothing useful until transitions have been recorded and a model has been trained on them (see [Collecting data and training](#collecting-data-and-training)), or until a published checkpoint has been downloaded (see [Starting from published weights](#starting-from-published-weights)).
 

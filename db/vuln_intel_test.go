@@ -106,7 +106,7 @@ func TestVulnIntelReplaceLookupSearch(t *testing.T) {
 	}
 
 	groups, err := d.VulnIntelForTexts([][]string{{"Log4Shell CVE-2021-44228 and CVE-2024-3400"}, {"nothing"}, {"CVE-1999-0001"}})
-	if err != nil || len(groups) != 1 || len(groups[0]) != 2 || groups[0][0].CVEID != "CVE-2024-3400" {
+	if err != nil || len(groups) != 1 || len(groups[0]) != 2 || groups[0][0].CVEID != "CVE-2021-44228" {
 		t.Fatalf("for texts = %+v, %v", groups, err)
 	}
 

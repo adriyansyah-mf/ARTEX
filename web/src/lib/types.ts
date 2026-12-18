@@ -1,4 +1,4 @@
-// ARTEX domain model — types used across the UI.
+// KETEX domain model — types used across the UI.
 // Derived from the functional spec (section 7: key data shapes).
 
 export type TaskStatus = "created" | "queued" | "running" | "paused" | "done" | "failed" | "timeout";
@@ -1984,7 +1984,7 @@ export interface TamperDryRunResult extends TamperDryRunIO {
   lines: TamperTraceLine[] | null;
 }
 
-// ---- Inbound chat bridge (drive ARTEX from a chat app) ----
+// ---- Inbound chat bridge (drive KETEX from a chat app) ----
 export interface ChatBridgeIdentity {
   id: string;
   username: string;
@@ -2256,4 +2256,19 @@ export interface DatasetUploadResult {
   inserted: number;
   duplicates: number;
   skipped: number;
+}
+
+// Users (System > Users): one team with shared data and equal rights.
+export interface AppUser {
+  id: number;
+  username: string;
+  display_name: string;
+  source: string;
+  is_break_glass: boolean;
+  disabled_at?: string;
+  created_at: string;
+  updated_at: string;
+  last_login_at?: string;
+  has_password: boolean;
+  self: boolean;
 }

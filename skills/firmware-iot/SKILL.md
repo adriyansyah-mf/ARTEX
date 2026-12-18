@@ -16,7 +16,7 @@ Under an **authorized** engagement, analyse a firmware image or binary the opera
 ## Method
 
 1. **Identify.** `file`, `sha256sum`, size, vendor and version from the filename or headers. Search for the vendor's advisories and the version's CVEs; resolve them with `vuln_intel_lookup` (KEV, EPSS).
-2. **Extract.** `binwalk -e` (the ARTEX worker also ships `unsquashfs`, `7z`, `cpio`, `file` and the mtd-utils UBI tools; `unblob`, `jefferson` and `sasquatch` only when present). Check `command -v` first; when extraction tools are missing, report the gap. Note encrypted or signed images (high entropy with `binwalk -E`) and stop there unless the operator supplies a decryption path.
+2. **Extract.** `binwalk -e` (the KETEX worker also ships `unsquashfs`, `7z`, `cpio`, `file` and the mtd-utils UBI tools; `unblob`, `jefferson` and `sasquatch` only when present). Check `command -v` first; when extraction tools are missing, report the gap. Note encrypted or signed images (high entropy with `binwalk -E`) and stop there unless the operator supplies a decryption path.
 3. **Filesystem triage.**
    - Credentials: `/etc/passwd` and `/etc/shadow` entries (report hash type, crack only with approval), hardcoded passwords in scripts and configuration, default accounts.
    - Keys and certificates: private keys, shared TLS or SSH host keys reused across devices, API tokens, cloud credentials.
@@ -25,7 +25,7 @@ Under an **authorized** engagement, analyse a firmware image or binary the opera
    - Components: BusyBox, OpenSSL, dropbear, lighttpd, uClibc and kernel versions; build an SBOM (`syft dir:<rootfs>`, then `trivy sbom` or `osv-scanner` on it when their databases are reachable, otherwise version strings) and match CVEs.
 4. **Binary hardening.** For each network-facing binary: architecture, NX, PIE, RELRO, stack canaries, FORTIFY (`checksec --file=<bin>` or `readelf`), stripped or not, dangerous imports (`strcpy`, `sprintf`, `system`, `gets`). Rank binaries by exposure (network-facing, runs as root) times weakness.
 5. **Deep dive.** Decompile the top-ranked parsing functions with the ghidra or rea skill and trace attacker input to dangerous calls. For a version that fixed a CVE, diff it against the previous firmware with the patch-diff skill.
-6. **Dynamic (approved).** Emulate the user space (`qemu-<arch>-static` with the extracted root, or a full-system emulator when available) to confirm a finding, in the sandbox only. The ARTEX worker does not ship QEMU; report the gap when it is missing.
+6. **Dynamic (approved).** Emulate the user space (`qemu-<arch>-static` with the extracted root, or a full-system emulator when available) to confirm a finding, in the sandbox only. The KETEX worker does not ship QEMU; report the gap when it is missing.
 
 ## Evidence
 
