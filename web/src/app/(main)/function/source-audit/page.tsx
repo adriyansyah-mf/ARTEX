@@ -74,11 +74,21 @@ function auditDescription(mode: SourceMode, repo: string, ref: string, focus: st
   return lines.join("\n");
 }
 
-const AUDIT_GOAL =
-  "Find exploitable vulnerabilities in the source code. Load the codeaudit skill with the Skill tool and follow it " +
-  "(gsc-sast for a static-analysis pass, third-party-code-review before touching any dependency code). Split the " +
-  "work by component or vulnerability class. Record each confirmed issue as a finding with the file and line, the " +
-  "data flow from the untrusted source to the sink, and why it is exploitable. Drop issues you cannot trace end to end.";
+// The server's goal gate wants a live target or the literal [targetless] marker; a
+// source audit has no live target, so the goal carries the marker and names the code instead.
+function auditGoal(mode: SourceMode, repo: string, files: ChatAttachment[]): string {
+  const source =
+    mode === "repo"
+      ? `the repository ${repo.trim()}`
+      : `the uploaded files ${files.map((f) => f.abs ?? f.path).join(", ")}`;
+  return (
+    `[targetless] Find exploitable vulnerabilities in the source code of ${source}. Load the codeaudit skill with ` +
+    "the Skill tool and follow it (gsc-sast for a static-analysis pass, third-party-code-review before touching any " +
+    "dependency code). Split the work by component or vulnerability class. Record each confirmed issue as a finding " +
+    "with the file and line, the data flow from the untrusted source to the sink, and why it is exploitable. Drop " +
+    "issues you cannot trace end to end."
+  );
+}
 
 const STATUS_VARIANT: Record<string, "default" | "secondary" | "outline" | "destructive"> = {
   running: "default",
@@ -128,7 +138,7 @@ export default function SourceAuditPage() {
       const task = await api.createTask({
         name: `${TITLE_PREFIX}${name}`,
         description: auditDescription(mode, repo, ref, focus, attachments),
-        goal: AUDIT_GOAL,
+        goal: auditGoal(mode, repo, attachments),
         llmProfileIds: profileIds.map(Number),
         llmRotate: rotate,
         timeoutSeconds: Math.max(0, Math.floor(Number(timeoutMin) || 0)) * 60,
