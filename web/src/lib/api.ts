@@ -66,6 +66,13 @@ import type {
   JudgeConfig,
   JudgeUsage,
   KEVSearchPage,
+  DatasetEntry,
+  DatasetEntryInput,
+  DatasetEntryPage,
+  DatasetEntryStatus,
+  DatasetUploadResult,
+  DatasetsOverview,
+  Dataset,
   KnowledgeEntry,
   KnowledgeEntryInput,
   LLMModelLimits,
@@ -1472,6 +1479,48 @@ export const api = {
   updateKnowledgeEntry: (id: number, input: Partial<KnowledgeEntryInput>) =>
     patch<KnowledgeEntry>(`/knowledge-base/${id}`, input),
   deleteKnowledgeEntry: (id: number) => del<{ deleted: number }>(`/knowledge-base/${id}`),
+
+  // ---- security datasets (read by dataset_search, agent lessons via dataset_write) ----
+  datasets: () =>
+    get<DatasetsOverview>("/datasets").then((r) => ({ ...r, datasets: arr(r.datasets), catalog: arr(r.catalog) })),
+  createDataset: (input: { name: string; slug?: string; description?: string; category?: string; license?: string }) =>
+    post<Dataset>("/datasets", input),
+  updateDataset: (id: number, input: { name?: string; description?: string; category?: string; enabled?: boolean }) =>
+    patch<Dataset>(`/datasets/${id}`, input),
+  deleteDataset: (id: number) => del<{ deleted: boolean }>(`/datasets/${id}`),
+  importDatasetHF: (input: { catalog_id?: string; spec?: unknown; max_rows?: number }) =>
+    post<Dataset>("/datasets/import-hf", input),
+  reimportDataset: (id: number) => post<Dataset>(`/datasets/${id}/reimport`),
+  cancelDatasetImport: (id: number) => post<{ cancelled: boolean }>(`/datasets/${id}/cancel`),
+  uploadDataset: (id: number, file: File, replace: boolean) =>
+    http<DatasetUploadResult>(`/datasets/${id}/upload${replace ? "?replace=1" : ""}`, {
+      method: "POST",
+      body: file,
+      headers: { "Content-Type": "application/octet-stream" },
+    }),
+  datasetEntries: (params: {
+    q?: string;
+    datasetId?: number;
+    status?: DatasetEntryStatus | "";
+    author?: string;
+    page?: number;
+    pageSize?: number;
+  }) => {
+    const qs = new URLSearchParams();
+    if (params.q?.trim()) qs.set("q", params.q.trim());
+    if (params.datasetId) qs.set("dataset_id", String(params.datasetId));
+    if (params.status) qs.set("status", params.status);
+    if (params.author) qs.set("author", params.author);
+    qs.set("page", String(params.page ?? 1));
+    qs.set("page_size", String(params.pageSize ?? 25));
+    return get<DatasetEntryPage>(`/datasets/entries?${qs}`).then((r) => ({ ...r, items: arr(r.items) }));
+  },
+  createDatasetEntry: (datasetId: number, input: DatasetEntryInput) =>
+    post<DatasetEntry>(`/datasets/${datasetId}/entries`, input),
+  updateDatasetEntry: (id: number, input: DatasetEntryInput) => patch<DatasetEntry>(`/datasets/entries/${id}`, input),
+  deleteDatasetEntry: (id: number) => del<{ deleted: boolean }>(`/datasets/entries/${id}`),
+  reviewDatasetEntries: (ids: number[], status: DatasetEntryStatus) =>
+    post<{ updated: number }>("/datasets/entries/review", { ids, status }),
 
   // ---- vulnerability intel (CISA KEV + FIRST EPSS, read by vuln_intel_lookup) ----
   vulnIntelStatus: () => get<VulnIntelStatus>("/vuln-intel").then((r) => ({ ...r, sources: arr(r.sources) })),

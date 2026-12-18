@@ -2,6 +2,7 @@ package server
 
 import (
 	"log"
+	"slices"
 
 	"github.com/Autumn-27/artex/agent"
 )
@@ -26,6 +27,36 @@ func (s *Server) seedPresetAgents() {
 			}
 		}
 	}
+	s.backfillPresetDatasetTools()
+}
+
+// backfillPresetDatasetTools binds dataset_search and dataset_write, added in a
+// later release, to the preset agents seeded before them. It runs once; an
+// operator who unbinds them afterwards keeps that choice.
+func (s *Server) backfillPresetDatasetTools() {
+	pg := s.m.pg
+	const flag = "preset_agents_dataset_tools_v1"
+	if v, _, _ := pg.GetSetting(flag); v == "true" {
+		return
+	}
+	for _, p := range agent.PresetAgents {
+		if !slices.Contains(p.Tools, "dataset_search") {
+			continue
+		}
+		existing, err := pg.GetAgentByKey(p.Key)
+		if err != nil {
+			log.Printf("[agents] preset %s dataset tools: %v", p.Key, err)
+			return // retry next start
+		}
+		if existing == nil {
+			continue
+		}
+		if err := pg.AddAgentToToolBinding(p.Key, []string{"dataset_search", "dataset_write"}); err != nil {
+			log.Printf("[agents] preset %s dataset tools: %v", p.Key, err)
+			return
+		}
+	}
+	_ = pg.SetSetting(flag, "true")
 }
 
 // seedPresetAgent creates one preset agent unless its seed flag is set.

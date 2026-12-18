@@ -39,6 +39,8 @@ var noTargetTools = strSet(
 	"knowledge_base_search", "knowledge_base_write",
 	// local KEV/EPSS lookup: the input is CVE ids or vendor/product keywords
 	"vuln_intel_lookup",
+	// security datasets: the input is keywords, an id or a lesson to store
+	"dataset_search", "dataset_write",
 	// cross-task orchestration, findings and retests (server)
 	"list_tasks", "list_llm_profiles", "spawn_task", "pause_task", "get_task_graph",
 	"list_task_findings", "add_task_hint", "get_task_worker_trace",

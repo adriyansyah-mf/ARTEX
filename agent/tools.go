@@ -589,6 +589,11 @@ func (t *ToolSet) overviewTaskFields(ctx context.Context) map[string]any {
 	if vi := t.vulnIntelOverview(); vi != nil {
 		out["vuln_intel"] = vi
 	}
+	// Imported and learned security datasets: announce them so the agents
+	// search payloads and techniques with dataset_search.
+	if ds := t.datasetOverview(); ds != nil {
+		out["datasets"] = ds
+	}
 	return out
 }
 
@@ -3063,7 +3068,7 @@ func (t *ToolSet) listWorkerTraces() actool.CoreTool {
 // PlannerTools is the read + intent-generation + goal-judgement tool set.
 func (t *ToolSet) PlannerTools() []actool.CoreTool {
 	return []actool.CoreTool{
-		t.networkAccess(), t.graphOverview(), t.leaseStatus(), t.waitForLease(), t.listFindings(), t.listFacts(), t.nodeDetail(), t.knowledgeLookup(), t.knowledgeBaseSearch(), t.knowledgeBaseWrite(), t.vulnIntelLookup(),
+		t.networkAccess(), t.graphOverview(), t.leaseStatus(), t.waitForLease(), t.listFindings(), t.listFacts(), t.nodeDetail(), t.knowledgeLookup(), t.knowledgeBaseSearch(), t.knowledgeBaseWrite(), t.vulnIntelLookup(), t.datasetSearch(), t.datasetWrite(),
 		// cold-digest §6.1: restore folded cold nodes (digest body → members → detail).
 		t.expandDigest(),
 		t.getWorkerOutput(), t.getWorkerTrace(), t.searchAllWorkerTraces(), t.listGoals(), t.upsertHypothesis(), t.recordCapability(), t.addIntent(), t.reportPlanningWait(), t.listPlanningContinuations(), t.proveGoal(), t.goalMet(),

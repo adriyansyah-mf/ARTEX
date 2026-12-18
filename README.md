@@ -1082,6 +1082,14 @@ turn on the daily sync. Requests send only `User-Agent: artex-vuln-intel`. Set `
 The agents read the data with the `vuln_intel_lookup` tool, and findings and reports mark
 known-exploited CVEs.
 
+**Security datasets (off until you import one)**: AI & Tools > Datasets imports public security
+datasets from HuggingFace (a built-in catalog, or any dataset described by an AIRecon `meta.json`)
+through the dataset viewer API only when you press **Import**; requests send only
+`User-Agent: artex-datasets/1`, plus `ARTEX_HF_TOKEN` as a bearer token when set (gated datasets).
+Set `ARTEX_HF_DATASETS_URL` to use a mirror, or upload JSONL files in offline installs. The agents
+search the data with `dataset_search` and record lessons they proved with `dataset_write`; AI
+lessons stay unverified until you approve them on the page.
+
 #### Upgrading from a clone made before 2026-10-23
 
 The repository history was rewritten that day to drop a personal email address from the commit
