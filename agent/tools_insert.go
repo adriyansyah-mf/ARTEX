@@ -793,6 +793,8 @@ func (t *ToolSet) WorkerTools() []actool.CoreTool {
 		t.knowledgeBaseSearch(), t.knowledgeBaseWrite(),
 		// vuln_intel_lookup: CISA KEV + EPSS, to test known-exploited CVEs first.
 		t.vulnIntelLookup(),
+		// dataset_search / dataset_write: security datasets and proven lessons.
+		t.datasetSearch(), t.datasetWrite(),
 		// lease_status: check live per-host mutation leases before hitting lease conflicts.
 		t.leaseStatus(),
 		t.waitForLease(),
@@ -812,6 +814,8 @@ func (t *ToolSet) MainAgentTools() []actool.CoreTool {
 		t.knowledgeBaseSearch(), t.knowledgeBaseWrite(),
 		// vuln_intel_lookup: CISA KEV + EPSS.
 		t.vulnIntelLookup(),
+		// dataset_search / dataset_write: security datasets and proven lessons.
+		t.datasetSearch(), t.datasetWrite(),
 		t.expandDigest(), // cold-digest §6.1
 		t.getWorkerOutput(), t.getWorkerTrace(), t.searchAllWorkerTraces(), t.addHint(), t.addIntent(),
 		// steer_work: the human can inject a course-correction instruction into a running

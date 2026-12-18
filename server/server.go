@@ -341,6 +341,7 @@ func New(ctx context.Context, m *Manager, skillDir string, dataDir string, keyDi
 		}
 		go s.evidenceStore().RunGC(s.ctx)
 		go s.runTrafficRetention(s.ctx)
+		s.resetStaleDatasetImports() // imports a restart interrupted are marked failed
 		go s.runVulnIntelSync(s.ctx)  // CISA KEV / EPSS daily sync; does nothing until the operator enables it
 		s.seedPythonInterpreter()     // custom script tool: detect the python interpreter at boot and store it (only when empty)
 		go newScheduler(s).Run(s.ctx) // P3 trigger scheduling (scheduled/finding/goal events), custom agents only
@@ -919,6 +920,20 @@ func (s *Server) apiRoutes() *apiMux {
 	s.handle(mux, "POST /api/vuln-intel/import", perm.Authenticated, s.postVulnIntelImport)
 	s.handle(mux, "GET /api/vuln-intel/kev", perm.Authenticated, s.getVulnIntelKEV)
 	s.handle(mux, "GET /api/vuln-intel/lookup", perm.Authenticated, s.getVulnIntelLookup)
+	// Security datasets (imported, operator-written and agent lessons), read by dataset_search.
+	s.handle(mux, "GET /api/datasets", perm.Authenticated, s.getDatasets)
+	s.handle(mux, "POST /api/datasets", perm.Authenticated, s.postDataset)
+	s.handle(mux, "POST /api/datasets/import-hf", perm.Authenticated, s.postDatasetImportHF)
+	s.handle(mux, "GET /api/datasets/entries", perm.Authenticated, s.getDatasetEntries)
+	s.handle(mux, "POST /api/datasets/entries/review", perm.Authenticated, s.postDatasetReview)
+	s.handle(mux, "PATCH /api/datasets/entries/{id}", perm.Authenticated, s.patchDatasetEntry)
+	s.handle(mux, "DELETE /api/datasets/entries/{id}", perm.Authenticated, s.deleteDatasetEntry)
+	s.handle(mux, "PATCH /api/datasets/{id}", perm.Authenticated, s.patchDataset)
+	s.handle(mux, "DELETE /api/datasets/{id}", perm.Authenticated, s.deleteDataset)
+	s.handle(mux, "POST /api/datasets/{id}/reimport", perm.Authenticated, s.postDatasetReimport)
+	s.handle(mux, "POST /api/datasets/{id}/cancel", perm.Authenticated, s.postDatasetCancel)
+	s.handle(mux, "POST /api/datasets/{id}/upload", perm.Authenticated, s.postDatasetUpload)
+	s.handle(mux, "POST /api/datasets/{id}/entries", perm.Authenticated, s.postDatasetEntry)
 	s.handle(mux, "GET /api/tasks/{id}", perm.Authenticated, s.getTask)
 	s.handle(mux, "GET /api/tasks/{id}/outcome", perm.Authenticated, s.taskOutcome)
 	s.handle(mux, "GET /api/tasks/{id}/egress", perm.Authenticated, s.taskEgress)

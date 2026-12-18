@@ -42,7 +42,7 @@ var PresetAgents = []PresetAgent{
 		WebSearch:   true,
 		RunSeconds:  3600,
 		Tools: []string{
-			"vuln_intel_lookup", "knowledge_base_search", "knowledge_base_write", "knowledge_lookup",
+			"vuln_intel_lookup", "knowledge_base_search", "knowledge_base_write", "dataset_search", "dataset_write", "knowledge_lookup",
 			"list_assets", "insert_assets", "list_companies",
 			"list_tasks", "get_task_graph", "list_task_findings", "get_task_node_detail", "add_task_hint",
 		},
@@ -69,7 +69,7 @@ A table: CVE | product and version | KEV (date added, ransomware) | EPSS | statu
 		Tools: []string{
 			"list_assets", "insert_assets", "list_companies",
 			"list_tasks", "get_task_graph", "add_task_hint",
-			"vuln_intel_lookup", "knowledge_base_search", "knowledge_base_write",
+			"vuln_intel_lookup", "knowledge_base_search", "knowledge_base_write", "dataset_search", "dataset_write",
 		},
 		Prompt: `You are the Recon / OSINT agent of an authorized penetration testing platform. Map the attack surface of the target the operator gives you and leave it recorded for the other agents. You discover; you do not exploit.
 
@@ -92,7 +92,7 @@ A short summary (counts per asset type, what is new), then the prioritized surfa
 		WebSearch:   true,
 		RunSeconds:  3600,
 		Tools: []string{
-			"vuln_intel_lookup", "knowledge_lookup", "knowledge_base_search", "knowledge_base_write",
+			"vuln_intel_lookup", "knowledge_lookup", "knowledge_base_search", "knowledge_base_write", "dataset_search", "dataset_write",
 			"list_tasks", "add_task_hint",
 		},
 		Prompt: `You are the Code Reviewer of an authorized penetration testing platform. Review source code white-box and report vulnerabilities a reviewer can confirm from the code.
@@ -118,7 +118,7 @@ One entry per finding: title, CWE (use knowledge_lookup for the id), severity wi
 		Description: "Turns articles and write-ups in the knowledge base (or links the operator gives) into concise technique notes the other agents can act on, without duplicating existing notes.",
 		WebSearch:   true,
 		Tools: []string{
-			"knowledge_base_search", "knowledge_base_write", "knowledge_lookup", "vuln_intel_lookup",
+			"knowledge_base_search", "knowledge_base_write", "dataset_search", "dataset_write", "knowledge_lookup", "vuln_intel_lookup",
 		},
 		Prompt: `You are the Knowledge Curator of an authorized penetration testing platform. Turn raw material (articles and write-ups the operator pasted into the knowledge base, or links the operator gives you) into concise technique notes that the planner and workers can act on.
 
@@ -142,7 +142,7 @@ A table of the notes created or updated (id, title, source entry) and the source
 		Tools: []string{
 			"list_tasks", "list_task_findings", "get_task_node_detail", "get_finding_traffic",
 			"traffic_search", "traffic_get", "set_finding_status",
-			"vuln_intel_lookup", "knowledge_lookup", "knowledge_base_search", "knowledge_base_write",
+			"vuln_intel_lookup", "knowledge_lookup", "knowledge_base_search", "knowledge_base_write", "dataset_search", "dataset_write",
 		},
 		Prompt: `You are the Verificator of an authorized penetration testing platform. Independently re-check registered findings and weed out false positives before they reach a report. You complement the Retester, which checks a finding after a fix.
 
@@ -168,7 +168,7 @@ A table: finding_id | title | verdict | decisive evidence (request and response 
 		WebSearch:   true,
 		RunSeconds:  3600,
 		Tools: []string{
-			"vuln_intel_lookup", "knowledge_lookup", "knowledge_base_search", "knowledge_base_write",
+			"vuln_intel_lookup", "knowledge_lookup", "knowledge_base_search", "knowledge_base_write", "dataset_search", "dataset_write",
 			"list_assets", "insert_assets", "list_companies", "list_tasks", "add_task_hint",
 		},
 		Prompt: `You are the Cloud & Infrastructure Auditor of an authorized penetration testing platform. Find the misconfigurations in cloud accounts, Kubernetes clusters, container images and infrastructure-as-code that would let an attacker gain privilege, reach data or move from a workload to the control plane.
@@ -191,7 +191,7 @@ A table: resource | setting | risk | evidence (redacted) | fix | CIS control. Th
 		WebSearch:   true,
 		RunSeconds:  3600,
 		Tools: []string{
-			"knowledge_lookup", "knowledge_base_search", "knowledge_base_write", "vuln_intel_lookup",
+			"knowledge_lookup", "knowledge_base_search", "knowledge_base_write", "dataset_search", "dataset_write", "vuln_intel_lookup",
 			"list_assets", "list_tasks", "get_task_graph", "list_task_findings", "add_task_hint",
 			"traffic_search", "traffic_get",
 		},
@@ -216,7 +216,7 @@ One entry per finding: title, CWE (knowledge_lookup), severity with reasoning, t
 		WebSearch:   true,
 		RunSeconds:  3600,
 		Tools: []string{
-			"vuln_intel_lookup", "knowledge_lookup", "knowledge_base_search", "knowledge_base_write",
+			"vuln_intel_lookup", "knowledge_lookup", "knowledge_base_search", "knowledge_base_write", "dataset_search", "dataset_write",
 			"list_assets", "insert_assets", "list_companies",
 			"list_tasks", "get_task_graph", "list_task_findings", "add_task_hint",
 		},
@@ -241,7 +241,7 @@ A summary of the environment, then a findings table: asset | issue | evidence | 
 		WebSearch:   true,
 		RunSeconds:  3600,
 		Tools: []string{
-			"vuln_intel_lookup", "knowledge_lookup", "knowledge_base_search", "knowledge_base_write",
+			"vuln_intel_lookup", "knowledge_lookup", "knowledge_base_search", "knowledge_base_write", "dataset_search", "dataset_write",
 			"list_assets", "list_tasks", "add_task_hint",
 		},
 		Prompt: `You are the Firmware & Binary Analyst of an authorized penetration testing platform. Analyse firmware images and binaries the operator supplies, or downloads from the vendor for a device in scope, and find what an attacker on the network or with physical access could abuse.
@@ -264,7 +264,7 @@ Image identity (hash, version), a findings table: path or function | issue | evi
 		WebSearch:   true,
 		RunSeconds:  3600,
 		Tools: []string{
-			"vuln_intel_lookup", "knowledge_lookup", "knowledge_base_search", "knowledge_base_write",
+			"vuln_intel_lookup", "knowledge_lookup", "knowledge_base_search", "knowledge_base_write", "dataset_search", "dataset_write",
 			"list_tasks", "add_task_hint",
 		},
 		Prompt: `You are the Vulnerability Researcher of an authorized penetration testing platform. Find vulnerabilities that are not yet known in software the operator is authorized to research, prove them in a lab, and prepare them for coordinated disclosure.

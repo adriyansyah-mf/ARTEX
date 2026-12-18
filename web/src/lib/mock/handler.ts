@@ -1461,6 +1461,59 @@ function route(m: string, path: string, seg: string[], q: URLSearchParams, b: Re
     if (index >= 0) mockKnowledgeEntries.splice(index, 1);
     return { deleted: id };
   }
+  if (path === "/datasets" && m === "GET") {
+    const now = "2026-12-18T09:00:00Z";
+    return {
+      datasets: [
+        {
+          id: 1,
+          slug: "agent-lessons",
+          name: "Agent lessons",
+          description: "Techniques, payloads and patterns the AI agents proved during tasks.",
+          category: "lessons",
+          license: "",
+          source_url: "",
+          kind: "agent",
+          spec: {},
+          enabled: true,
+          import_status: "",
+          import_progress: 0,
+          import_error: "",
+          entry_count: 1,
+          unverified_count: 1,
+          created_at: now,
+          updated_at: now,
+        },
+      ],
+      catalog: [],
+      running_import: 0,
+      hf_token_set: false,
+      hf_endpoint: "https://datasets-server.huggingface.co",
+    };
+  }
+  if (path === "/datasets/entries" && m === "GET") {
+    const items = [
+      {
+        id: 1,
+        dataset_id: 1,
+        dataset: "agent-lessons",
+        dataset_name: "Agent lessons",
+        license: "",
+        category: "lessons",
+        query: "JWT verification accepts a kid header pointing at a local file",
+        answer: "Set kid to ../../dev/null and sign the token with an empty HMAC key; verify with a protected endpoint.",
+        context: "PyJWT < 2.4",
+        tags: ["jwt", "auth-bypass"],
+        author: "agent",
+        status: "unverified",
+        task_id: 1,
+        confirmations: 2,
+        created_at: "2026-12-18T09:00:00Z",
+        updated_at: "2026-12-18T09:00:00Z",
+      },
+    ].filter((e) => !q.get("status") || e.status === q.get("status"));
+    return { items, total: items.length, page: 1, page_size: 25 };
+  }
   if (path === "/vuln-intel" && m === "GET") return mockVulnIntelStatus();
   if (path === "/vuln-intel/settings" && m === "PUT") {
     mockVulnIntel.autoSync = b.auto_sync === true;

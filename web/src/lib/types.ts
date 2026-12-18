@@ -2164,3 +2164,96 @@ export interface KnowledgeEntryInput {
   enabled: boolean;
   source_url: string;
 }
+
+// Security datasets (AI & Tools > Datasets): Q&A entries imported from public
+// datasets, written by the operator, or recorded by the agents as lessons
+// (dataset_write), searched by the agents through dataset_search.
+export type DatasetKind = "import" | "manual" | "agent";
+export type DatasetEntryAuthor = "import" | "operator" | "agent";
+export type DatasetEntryStatus = "unverified" | "approved" | "rejected";
+
+export interface Dataset {
+  id: number;
+  slug: string;
+  name: string;
+  description: string;
+  category: string;
+  license: string;
+  source_url: string;
+  kind: DatasetKind;
+  spec: Record<string, unknown>;
+  enabled: boolean;
+  import_status: "" | "running" | "ok" | "error";
+  import_progress: number;
+  import_error: string;
+  last_import_at?: string;
+  entry_count: number;
+  unverified_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DatasetCatalogItem {
+  id: string;
+  name: string;
+  description?: string;
+  hf_path: string;
+  config?: string;
+  category?: string;
+  license?: string;
+  max_rows?: number;
+  recommended: boolean;
+  rows: string;
+  installed: boolean;
+}
+
+export interface DatasetsOverview {
+  datasets: Dataset[];
+  catalog: DatasetCatalogItem[];
+  running_import: number;
+  hf_token_set: boolean;
+  hf_endpoint: string;
+}
+
+export interface DatasetEntry {
+  id: number;
+  dataset_id: number;
+  dataset: string;
+  dataset_name: string;
+  license: string;
+  category: string;
+  query: string;
+  answer: string;
+  context: string;
+  tags: string[];
+  author: DatasetEntryAuthor;
+  status: DatasetEntryStatus;
+  task_id?: number;
+  finding_id?: number;
+  confirmations: number;
+  rank?: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DatasetEntryPage {
+  items: DatasetEntry[];
+  total: number;
+  page: number;
+  page_size: number;
+}
+
+export interface DatasetEntryInput {
+  query?: string;
+  answer?: string;
+  context?: string;
+  tags?: string[];
+  status?: DatasetEntryStatus;
+}
+
+export interface DatasetUploadResult {
+  dataset: Dataset;
+  inserted: number;
+  duplicates: number;
+  skipped: number;
+}
