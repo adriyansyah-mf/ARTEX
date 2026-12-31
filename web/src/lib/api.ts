@@ -598,6 +598,7 @@ export const api = {
     a.remove();
     URL.revokeObjectURL(objUrl);
   },
+  c2Rebuild: (id: number) => post<C2Implant>(`/c2/implants/${id}/rebuild`),
   c2Dropper: (id: number, kind: string) => post<{ kind: string; content: string }>(`/c2/implants/${id}/dropper`, { kind }),
   c2Relay: (id: number, action: "add" | "del", child: string) =>
     post<{ parent: string; children: string[] }>(`/c2/implants/${id}/relay`, { action, child }),

@@ -474,6 +474,14 @@ function ImplantRow({ implant }: { implant: C2Implant }) {
   const [files, setFiles] = React.useState<C2File[]>([]);
   const [relayChild, setRelayChild] = React.useState("");
   const [dropperKind, setDropperKind] = React.useState("cradle");
+  const rebuildMut = useMutation({
+    mutationFn: () => api.c2Rebuild(implant.id),
+    onSuccess: async () => {
+      toast.success(t("Implant rebuilt."));
+      await qc.invalidateQueries({ queryKey: ["c2", "implants"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
   const [dropper, setDropper] = React.useState("");
   const [profileSleep, setProfileSleep] = React.useState(String(implant.sleep_seconds));
   const [profileJitter, setProfileJitter] = React.useState(String(implant.jitter_seconds ?? 0));
@@ -562,6 +570,7 @@ function ImplantRow({ implant }: { implant: C2Implant }) {
           <div className="truncate font-mono text-muted-foreground text-xs">
             id: {implant.implant_id} · key: {implant.implant_key} · {implant.callback_url}
             {implant.fallback_url ? ` (fallback ${implant.fallback_url})` : ""} · {implant.sleep_seconds}s
+            {implant.artifact_bytes > 0 ? ` · bin ${formatBytes(implant.artifact_bytes)}` : ""}
             {implant.jitter_seconds ? ` ±${implant.jitter_seconds}%` : ""}
             {implant.expires_at ? ` · exp ${formatShortDateTime(implant.expires_at)}` : ""}
           </div>
@@ -573,10 +582,30 @@ function ImplantRow({ implant }: { implant: C2Implant }) {
           )}
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => void api.downloadC2ImplantArtifact(implant)}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void api.downloadC2ImplantArtifact(implant)}
+            title={
+              implant.artifact_bytes > 0
+                ? t("Compiled binary ({size})", { size: formatBytes(implant.artifact_bytes) })
+                : t("Build script (no toolchain on the server)")
+            }
+          >
             <DownloadIcon className="size-4" />
-            {t("Artifact")}
+            {implant.artifact_bytes > 0 ? t("Binary") : t("Build script")}
           </Button>
+          {["pe", "elf", "dll", "macho"].includes(implant.kind) && (
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={rebuildMut.isPending}
+              title={t("Compile the native binary now")}
+              onClick={() => rebuildMut.mutate()}
+            >
+              {rebuildMut.isPending ? <Loader2Icon className="size-4 animate-spin" /> : <RotateCwIcon className="size-4" />}
+            </Button>
+          )}
           <Button
             variant="ghost"
             size="sm"

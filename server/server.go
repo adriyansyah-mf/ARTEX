@@ -1136,6 +1136,7 @@ func (s *Server) apiRoutes() *apiMux {
 	s.handle(mux, "GET /api/c2/implants/{id}", perm.Authenticated, s.getC2Implant)
 	s.handle(mux, "DELETE /api/c2/implants/{id}", perm.Authenticated, s.deleteC2Implant)
 	s.handle(mux, "GET /api/c2/implants/{id}/artifact", perm.Authenticated, s.getC2ImplantArtifact)
+	s.handle(mux, "POST /api/c2/implants/{id}/rebuild", perm.Authenticated, s.postC2Rebuild)
 	s.handle(mux, "POST /api/c2/implants/{id}/jobs", perm.Authenticated, s.postC2JobV2)
 	s.handle(mux, "PATCH /api/c2/implants/{id}", perm.Authenticated, s.patchC2Implant)
 	s.handle(mux, "POST /api/c2/implants/{id}/dropper", perm.Authenticated, s.postC2Dropper)
