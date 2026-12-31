@@ -165,6 +165,9 @@ type C2Event struct {
 const shellCols = `s.id, s.task_id, s.name, s.kind, s.filename, s.localization, s.shell_key, s.url, s.file_path,
 s.payload, s.payload_sha256, s.payload_bytes, s.owner, s.status, s.created_at, s.updated_at,
 s.last_verified_at, s.last_verify_ok`
+// shellCountCols are the joined command-count columns, always appended after
+// shellCols by the list/get queries.
+const shellCountCols = `, coalesce(c.n,0), c.last_at`
 const shellFrom = ` FROM web_shells s LEFT JOIN (
     SELECT shell_id, count(*) AS n, max(created_at) AS last_at FROM web_shell_commands GROUP BY shell_id
 ) c ON c.shell_id = s.id`
@@ -185,7 +188,8 @@ func (d *DB) shellWithCounts(row interface{ Scan(...any) error }) (*WebShell, er
 	var last sql.NullTime
 	err := row.Scan(&s.ID, &s.TaskID, &s.Name, &s.Kind, &s.Filename, &s.Localization, &s.ShellKey, &s.URL,
 		&s.FilePath, &s.Payload, &s.PayloadSHA256, &s.PayloadBytes, &s.Owner, &s.Status,
-		&s.CommandCount, &last, &s.CreatedAt, &s.UpdatedAt, &s.LastVerifiedAt, &s.LastVerifyOK)
+		&s.CreatedAt, &s.UpdatedAt, &s.LastVerifiedAt, &s.LastVerifyOK,
+		&s.CommandCount, &last)
 	if err == sql.ErrNoRows {
 		return nil, nil
 	}
@@ -317,7 +321,7 @@ func (d *DB) UpdateWebShell(id int64, name, localization, url, status *string) (
 
 // ListWebShells returns every shell, newest first.
 func (d *DB) ListWebShells() ([]*WebShell, error) {
-	rows, err := d.Query(`SELECT ` + shellCols + `, coalesce(c.n,0), c.last_at` + shellFrom + ` ORDER BY s.id DESC`)
+	rows, err := d.Query(`SELECT ` + shellCols + shellCountCols + shellFrom + ` ORDER BY s.id DESC`)
 	if err != nil {
 		return nil, err
 	}
@@ -335,7 +339,7 @@ func (d *DB) ListWebShells() ([]*WebShell, error) {
 
 // ListWebShellsByTask returns the shells of one task.
 func (d *DB) ListWebShellsByTask(taskID int64) ([]*WebShell, error) {
-	rows, err := d.Query(`SELECT `+shellCols+`, coalesce(c.n,0), c.last_at`+shellFrom+` WHERE s.task_id=$1 ORDER BY s.id DESC`, taskID)
+	rows, err := d.Query(`SELECT `+shellCols+shellCountCols+shellFrom+` WHERE s.task_id=$1 ORDER BY s.id DESC`, taskID)
 	if err != nil {
 		return nil, err
 	}
@@ -353,7 +357,7 @@ func (d *DB) ListWebShellsByTask(taskID int64) ([]*WebShell, error) {
 
 // GetWebShell returns nil when id does not exist.
 func (d *DB) GetWebShell(id int64) (*WebShell, error) {
-	s, err := d.shellWithCounts(d.QueryRow(`SELECT `+shellCols+`, coalesce(c.n,0), c.last_at`+shellFrom+` WHERE s.id=$1`, id))
+	s, err := d.shellWithCounts(d.QueryRow(`SELECT `+shellCols+shellCountCols+shellFrom+` WHERE s.id=$1`, id))
 	if err != nil {
 		return nil, err
 	}
