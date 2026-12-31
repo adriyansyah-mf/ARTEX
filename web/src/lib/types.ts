@@ -2357,6 +2357,7 @@ export interface C2Implant {
   artifact_sha256: string;
   artifact_bytes: number;
   build_command: string;
+  build_log: string;
   build_status: string; // pending | ok | error
   hostname: string;
   username: string;

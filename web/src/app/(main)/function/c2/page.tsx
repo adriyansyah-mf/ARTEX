@@ -750,6 +750,17 @@ function ImplantRow({ implant }: { implant: C2Implant }) {
         </Alert>
       )}
 
+      {implant.build_status !== "ok" && implant.build_log && (
+        <details className="rounded-md border border-destructive/50 p-3" open>
+          <summary className="cursor-pointer text-sm font-medium text-destructive">
+            {t("Build failed — details")}
+          </summary>
+          <pre className="mt-2 max-h-48 overflow-auto rounded bg-muted p-2 font-mono text-xs whitespace-pre-wrap">
+            {implant.build_log}
+          </pre>
+        </details>
+      )}
+
       <details className="rounded-md border p-3">
         <summary className="cursor-pointer text-sm font-medium">{t("Malleable profile")}</summary>
         <div className="mt-3 flex flex-wrap items-end gap-2">

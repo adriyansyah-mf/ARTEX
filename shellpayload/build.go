@@ -2,7 +2,7 @@ package shellpayload
 
 // Native implant builds. The text kinds (ps1, vbs, js, sh, raw) are rendered
 // directly; the native kinds (elf, pe, dll, macho, jar, ...) compile the
-// cmd/implant command with the beacon parameters injected via -ldflags -X,
+// implant/payload command with the beacon parameters injected via -ldflags -X,
 // so the downloaded file is a runnable binary rather than a build recipe.
 
 import (
@@ -10,8 +10,11 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"runtime"
 	"strings"
+
+	"github.com/Autumn-27/artex/implant"
 )
 
 // ArtifactDir returns the directory under the data dir where compiled
@@ -43,7 +46,7 @@ func varsFromSpec(s ImplantSpec) []string {
 	}
 }
 
-// LDFlags renders the -X assignments for the cmd/implant package variables.
+// LDFlags renders the -X assignments for the implant/payload package variables.
 // The value is passed as its own -ldflags argument; each -X entry stays
 // quoted so values with spaces (the user agent) survive.
 func LDFlags(s ImplantSpec) string {
@@ -78,13 +81,18 @@ func BuildNative(spec ImplantSpec, out string) (string, error) {
 	if spec.Kind == "dll" && hasCC() {
 		buildmode = "c-shared"
 	}
+	root, err := moduleRoot()
+	if err != nil {
+		return "", err
+	}
+	defer os.RemoveAll(root)
 	args := []string{"build"}
 	if buildmode != "" {
 		args = append(args, "-buildmode="+buildmode)
 	}
-	args = append(args, "-o", out, "-ldflags", LDFlags(spec), "./cmd/implant")
-	cmd := exec.Command("go", args...)
-	cmd.Dir = moduleRoot()
+	args = append(args, "-o", out, "-ldflags", LDFlags(spec), ".")
+	cmd := exec.Command(goBinary(), args...)
+	cmd.Dir = root
 	// c-shared needs external (cgo) linking; plain binaries are pure Go.
 	cgo := "0"
 	if buildmode == "c-shared" {
@@ -128,39 +136,24 @@ func goosGoarch(spec ImplantSpec) (string, string) {
 	return "", ""
 }
 
-// moduleRoot finds the directory holding go.mod (the repo root) so `go build
-// ./cmd/implant` runs from there regardless of the server's working dir.
-func moduleRoot() string {
-	dir, err := os.Getwd()
+// moduleRoot returns a temp directory holding a minimal module (go.mod +
+// main.go) with the embedded implant source, so the build works from any
+// working directory and without the repo tree on disk. The caller removes it.
+func moduleRoot() (string, error) {
+	dir, err := os.MkdirTemp("", "artex-implant-build-")
 	if err != nil {
-		dir = "."
+		return "", err
 	}
-	for i := 0; i < 12; i++ {
-		if _, err := os.Stat(dir + string(os.PathSeparator) + "go.mod"); err == nil {
-			return dir
-		}
-		parent := dir + string(os.PathSeparator) + ".."
-		if abs, err := os.Stat(parent); err == nil && abs.IsDir() {
-			dir = parent
-			continue
-		}
-		break
+	mod := "module arteximplant\n\ngo 1.21\n"
+	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte(mod), 0o644); err != nil {
+		os.RemoveAll(dir)
+		return "", err
 	}
-	// Fallback: the directory of the running binary's parent (repo layout).
-	if exe, err := os.Executable(); err == nil {
-		d := exe
-		for i := 0; i < 6; i++ {
-			d = d[:strings.LastIndex(d, string(os.PathSeparator))]
-			if _, err := os.Stat(d + string(os.PathSeparator) + "go.mod"); err == nil {
-				return d
-			}
-		}
+	if err := os.WriteFile(filepath.Join(dir, "main.go"), []byte(implant.Source), 0o644); err != nil {
+		os.RemoveAll(dir)
+		return "", err
 	}
-	if _, err := os.Stat("cmd/implant"); err == nil {
-		wd, _ := os.Getwd()
-		return wd
-	}
-	return dir
+	return dir, nil
 }
 
 // hasCC reports whether a C compiler is on PATH (needed by -buildmode=c-shared).
@@ -173,10 +166,39 @@ func hasCC() bool {
 	return false
 }
 
-// GoToolchainAvailable reports whether `go` is on PATH (the native build step).
+// goBinary resolves the go tool: PATH first, then the usual install dirs, so
+// a server started from a service manager (no shell PATH) still finds it.
+func goBinary() string {
+	if p, err := exec.LookPath("go"); err == nil {
+		return p
+	}
+	for _, c := range []string{
+		"/usr/local/go/bin/go", "/usr/lib/go/bin/go", "/usr/bin/go",
+		`C:\Program Files\Go\bin\go.exe`, `C:\Go\bin\go.exe`,
+	} {
+		if st, err := os.Stat(c); err == nil && !st.IsDir() {
+			return c
+		}
+	}
+	return "go"
+}
+
+// GoToolchainAvailable reports whether the go tool can be found (the native
+// build step).
 func GoToolchainAvailable() bool {
 	_, err := exec.LookPath("go")
-	return err == nil
+	if err == nil {
+		return true
+	}
+	for _, c := range []string{
+		"/usr/local/go/bin/go", "/usr/lib/go/bin/go", "/usr/bin/go",
+		`C:\Program Files\Go\bin\go.exe`, `C:\Go\bin\go.exe`,
+	} {
+		if st, err := os.Stat(c); err == nil && !st.IsDir() {
+			return true
+		}
+	}
+	return false
 }
 
 // HostGOOS is the build host's OS (for the UI note: native builds are

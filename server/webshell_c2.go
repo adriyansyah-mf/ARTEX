@@ -11,7 +11,7 @@ package server
 //     sh, raw) are generated server-side and downloadable as-is; native
 //     payloads (elf/pe/dll/macho/deb/msi/jar/apk) get the exact build script
 //     (build.sh on Linux, build.ps1 on Windows) that wraps the Go implant in
-//     cmd/implant. Beacons check in on the public endpoints at the bottom.
+//     implant/payload. Beacons check in on the public endpoints at the bottom.
 //
 // Everything here is engagement tooling for authorized targets, exactly like
 // the rest of the platform: the operator confirms authorization when starting
@@ -454,17 +454,19 @@ func (s *Server) storeImplantArtifact(pg *db.DB, impl *db.C2Implant, spec shellp
 						sha256Hex(string(data)), cmd, log, db.ImplantBuildOK)
 				}
 			}
-			// build failed: keep the recipe as the log so the operator can retry
-			log := build.Command
-			if log == "" {
-				log = build.LinuxScript
+			// build failed: record the exact error + the build recipe as the
+			// log so the operator sees why (and can retry from the panel).
+			recipe := build.Command
+			if recipe == "" {
+				recipe = build.LinuxScript
 			}
-			if log == "" {
-				log = build.WindowsScript
+			if recipe == "" {
+				recipe = build.WindowsScript
 			}
-			if log == "" {
-				log = build.Source
+			if recipe == "" {
+				recipe = build.Source
 			}
+			log := "native build failed: " + berr.Error() + "\n\ncommand: " + cmd + "\n\nbuild script:\n" + recipe
 			return pg.UpdateC2ImplantBuild(impl.ID, build.Filename, "", int64(len(log)),
 				sha256Hex(log), cmd, log, db.ImplantBuildError)
 		}
@@ -487,7 +489,7 @@ func (s *Server) storeImplantArtifact(pg *db.DB, impl *db.C2Implant, spec shellp
 }
 
 // isNativeBuildKind reports whether shellpayload.BuildNative can compile the
-// kind (the Go cmd/implant targets; deb/jar/apk keep their assembly scripts).
+// kind (the Go implant/payload targets; deb/jar/apk keep their assembly scripts).
 func isNativeBuildKind(kind string) bool {
 	switch kind {
 	case "pe", "elf", "dll", "macho":
@@ -612,6 +614,9 @@ func (s *Server) rebuildNativeArtifact(pg *db.DB, impl *db.C2Implant) ([]byte, b
 	out := filepath.Join(dir, shellpayload.ImplantFilename(spec))
 	cmd, berr := shellpayload.BuildNative(spec, out)
 	if berr != nil {
+		msg := "native build failed: " + berr.Error() + "\n\ncommand: " + cmd
+		_ = pg.UpdateC2ImplantBuild(impl.ID, shellpayload.ImplantFilename(spec), "", int64(len(msg)),
+			sha256Hex(msg), cmd, msg, db.ImplantBuildError)
 		return nil, false
 	}
 	data, derr := os.ReadFile(out)
